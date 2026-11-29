@@ -1489,6 +1489,8 @@
         let evaSpeakingTimer = null;
         let currentSpokenText = '';
         let lastTurn = { text: '', at: 0, answered: true };   // used to merge split utterances
+        let pendingVoiceUtterance = '';                      // buffers fragments arriving within USER_TURN_DEBOUNCE_MS
+        let fillerStartedAt = 0;                             // timestamp when current filler began speaking
         let statusCycleTimer = null;    // cycles HUD labels while processing
         const handledUserMessageIds = new Set();
 
@@ -2176,8 +2178,25 @@
                 .replace(/\bSDM\b/gi, 'S-D-M')
                 .replace(/\bHGU\b/gi, 'H-G-U')
                 .replace(/\bDRC\b/gi, 'D-R-C')
+                .replace(/\bKSO\b/gi, 'K-S-O')
+                .replace(/\bKPI\b/gi, 'K-P-I')
+                .replace(/\bCPO\b/gi, 'C-P-O')
+                .replace(/\bPKO\b/gi, 'P-K-O')
+                .replace(/\bTBS\b/gi, 'T-B-S')
                 .replace(/\bTM\b/g, 'Tanaman Menghasilkan')
                 .replace(/\bTBM\b/g, 'Tanaman Belum Menghasilkan')
+
+                // Tanggal (DD/MM/YYYY atau YYYY-MM-DD) → bacaan tanggal natural Indonesia
+                .replace(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g, (_, d, m, y) => {
+                    const bulan = ['','Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+                    const idx = parseInt(m, 10);
+                    return (idx >= 1 && idx <= 12) ? `${parseInt(d, 10)} ${bulan[idx]} ${y}` : `${d} ${m} ${y}`;
+                })
+                .replace(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/g, (_, y, m, d) => {
+                    const bulan = ['','Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+                    const idx = parseInt(m, 10);
+                    return (idx >= 1 && idx <= 12) ? `${parseInt(d, 10)} ${bulan[idx]} ${y}` : `${d} ${m} ${y}`;
+                })
 
                 // Mata Uang
                 .replace(/\bRp\.?\s*([\d.,]+)\s*(T|triliun)\b/gi, '$1 triliun rupiah')
@@ -2234,11 +2253,26 @@
             return chunks.length ? chunks : [text];
         }
 
-                // Stream text to the avatar in phrase-sized chunks with talk() fallback and smart voice barge-in.
+        // Helper to cleanly halt any active Anam speech/stream before starting a new one
+        async function stopAnamSpeech() {
+            clearTimeout(evaSpeakingTimer);
+            const wasSpeaking = isEvaSpeaking || (anamClient && activeTalkStream && activeTalkStream.isActive());
+            isEvaSpeaking = false;
+            currentSpokenText = '';
+            activeTalkStream = null;
+            if (wasSpeaking && anamClient) {
+                try { await Promise.resolve(anamClient.interruptPersona()); } catch (e) { console.warn('interruptPersona failed:', e); }
+            }
+        }
+
+        // Stream text to the avatar in phrase-sized chunks with talk() fallback and smart voice barge-in.
         async function speakViaAnam(text) {
             if (!anamClient || !text) return;
             const spoken = normalizeForSpeech(text);
             if (!spoken || !spoken.trim()) return;
+
+            // Ensure no previous stream (e.g. filler) is still active to avoid audio overlap
+            await stopAnamSpeech();
 
             // Track speech & text for smart barge-in echo filtering (mic stays active so user can interrupt)
             isEvaSpeaking = true;
@@ -2255,7 +2289,7 @@
                 const stream = anamClient.createTalkMessageStream();
                 activeTalkStream = stream;
                 for (let i = 0; i < chunks.length; i++) {
-                    if (!isEvaSpeaking) {
+                    if (!isEvaSpeaking || activeTalkStream !== stream) {
                         console.log('[Anam Barge-in] Speech interrupted by user during stream');
                         break;
                     }
@@ -2286,6 +2320,7 @@
             evaSpeakingTimer = setTimeout(() => {
                 isEvaSpeaking = false;
                 currentSpokenText = '';
+                activeTalkStream = null;
                 if (callState === 'active') {
                     if (videoStatus) videoStatus.textContent = 'Mendengarkan...';
                 }
@@ -2382,6 +2417,7 @@
                         message: text,
                         sessionId: aiSessionId || undefined,
                         stream: true,
+                        voice: !!voice,
                         agent: { name: agentName },
                         token: t.token,
                         source: sourcePlatform
@@ -2406,7 +2442,7 @@
             const handle = (event, data) => { captureAiSessionId(data); onEvent(event, data); };
             // Routing eksplisit: mode suara/video → agrinav_voice_agent, mode teks → agrinav_agent
             const agentName  = voice ? 'agrinav_voice_agent' : 'agrinav_agent';
-            const sourcePlatform = voice ? 'voice' : 'web';
+            const sourcePlatform = voice ? 'eva_video_call' : 'agrinav_cockpit';
             const response = await openAiStream(text, signal, voice, agentName, sourcePlatform);
 
             if (!response.ok || !response.body) throw new Error('HTTP ' + response.status);
@@ -2431,19 +2467,14 @@
         // One conversational turn: user speech (transcribed by Anam) → ai-be → avatar speech + chat bubble.
         async function runVoiceTurn(text) {
             // Instant barge-in: If avatar is speaking, stop immediately so user feels in full control
-            if (isEvaSpeaking || (anamClient && activeTalkStream && activeTalkStream.isActive())) {
-                try {
-                    if (anamClient) anamClient.interruptPersona();
-                } catch (e) { console.warn('interruptPersona failed:', e); }
-                clearTimeout(evaSpeakingTimer);
-                isEvaSpeaking = false;
-                currentSpokenText = '';
-            }
+            await stopAnamSpeech();
 
             // STT sometimes splits one sentence into two turns ("tampilkan dan analisa" + "data keuangan").
-            // If the previous turn is still unanswered and very recent, merge instead of asking twice.
+            // If the previous turn is still unanswered and very recent, merge instead of asking twice
+            // — UNLESS the new utterance starts with an explicit stop/cancel/switch command.
             const now = Date.now();
-            if (!lastTurn.answered && now - lastTurn.at < TURN_MERGE_WINDOW_MS && lastTurn.text) {
+            const isCancelOrSwitch = /^\s*(stop|tunggu|bentar|sebentar|diam|cukup|batal|ganti|interupsi)\b/i.test(text);
+            if (!isCancelOrSwitch && !lastTurn.answered && now - lastTurn.at < TURN_MERGE_WINDOW_MS && lastTurn.text) {
                 text = lastTurn.text + ' ' + text;
                 const users = document.querySelectorAll('#messagesContainer .message.user');
                 const prev = users[users.length - 1];
@@ -2481,8 +2512,10 @@
                     const stream = anamClient.createTalkMessageStream();
                     activeTalkStream = stream;
                     isEvaSpeaking = true;
+                    fillerStartedAt = Date.now();
                     currentSpokenText = phrase.toLowerCase();
                     await stream.streamMessageChunk(phrase + ' ', true); // cleanly complete filler
+                    if (seq !== voiceTurnSeq || answered || !isEvaSpeaking) return;
                     clearTimeout(evaSpeakingTimer);
                     evaSpeakingTimer = setTimeout(() => {
                         isEvaSpeaking = false;
@@ -2497,8 +2530,10 @@
                     currentSpokenText = '';
                 }
             };
-            const fillerTimer = setTimeout(() => sayFiller(false), VOICE_FILLER_AFTER_MS);
-            const stillTimer  = setTimeout(() => sayFiller(true), VOICE_STILL_WORKING_MS);
+            // Only play data-lookup fillers for actual data/analysis queries, not casual greetings/thanks
+            const isCasualChitchat = /^(halo|hai|hi|pagi|siang|sore|malam|apa kabar|terima kasih|makasih|thanks|oke|ok|siap|baik|sampai jumpa|bye)[!?. ]*$/i.test(text.trim());
+            const fillerTimer = isCasualChitchat ? null : setTimeout(() => sayFiller(false), VOICE_FILLER_AFTER_MS);
+            const stillTimer  = isCasualChitchat ? null : setTimeout(() => sayFiller(true), VOICE_STILL_WORKING_MS);
 
             try {
                 await streamAiTurn(text, voiceAbort.signal, true, (event, data) => {
@@ -2530,8 +2565,10 @@
                             // fallback to client-side toSpeakable(content)
                             const spoken = (r.message && r.message.metadata && r.message.metadata.spokenText) || toSpeakable(content);
 
-                            // Cadence pause: if a filler was actively speaking, wait a moment before delivering the main answer
-                            const delay = isEvaSpeaking ? 400 : 0;
+                            // Cadence pause: if a short filler just started, let it finish naturally (max 1.2s wait)
+                            // instead of cutting EVA off mid-syllable.
+                            const fillerElapsed = isEvaSpeaking && fillerStartedAt ? (Date.now() - fillerStartedAt) : 9999;
+                            const delay = isEvaSpeaking ? Math.max(0, Math.min(1200, 1600 - fillerElapsed)) : 0;
                             setTimeout(() => {
                                 if (seq === voiceTurnSeq && isVideoCallActive) {
                                     speakViaAnam(spoken).catch(err => console.error('Anam speak error:', err));
@@ -2577,15 +2614,16 @@
             const text = rawTranscript.trim().toLowerCase();
             if (text.length < 2) return false;
 
-            // Direct interruption keywords & common agricultural query triggers
-            const INTERRUPT_KEYWORDS_RE = /\b(stop|tunggu|bentar|sebentar|diam|cukup|batal|interupsi|halo|eva|tanya|mau tanya|ganti|bukan|eh|kenapa|berapa|bagaimana|gimana|apa|apakah|siapa|tolong|coba|tampilkan|lihat|jelaskan|hitung|ptpn|kebun|rkap|drc|sawit|karet|tebu|produksi|biaya|target|realisasi)\b/i;
-            if (INTERRUPT_KEYWORDS_RE.test(text)) {
+            // Explicit stop/barge-in commands always interrupt immediately
+            const EXPLICIT_STOP_RE = /\b(stop|tunggu|bentar|sebentar|diam|cukup|batal|interupsi|halo eva|hai eva)\b/i;
+            if (EXPLICIT_STOP_RE.test(text)) {
                 return true;
             }
 
             if (!isEvaSpeaking || !currentSpokenText) return true;
 
-            // Echo filter: compare words of incoming transcript against EVA's ongoing speech
+            // Echo filter FIRST: compare words of incoming transcript against EVA's ongoing speech
+            // (Must run before domain keywords like "produksi", "kebun", "ptpn" so EVA doesn't interrupt herself!)
             const transcriptWords = text.replace(/[^a-zA-Z0-9\s]/g, '').split(/\s+/).filter(w => w.length > 2);
             if (!transcriptWords.length) return false;
 
@@ -2595,8 +2633,8 @@
             }
             const overlapRatio = matchCount / transcriptWords.length;
 
-            // If words match EVA's speech by >= 65% without command keywords, it's speaker echo
-            if (overlapRatio >= 0.65) {
+            // If words match EVA's speech by >= 55%, treat as speaker echo
+            if (overlapRatio >= 0.55) {
                 console.log('[Anam Barge-in] Discarded as speaker echo (overlap ' + Math.round(overlapRatio * 100) + '%):', text);
                 return false;
             }
@@ -2623,23 +2661,37 @@
                         return; // Discard speaker echo
                     }
                     console.log('[Anam Barge-in] Valid user interruption detected:', userText);
-                    // Instant interruption: Cut EVA off immediately!
-                    try {
-                        anamClient.interruptPersona();
-                    } catch (e) { console.warn('interruptPersona failed:', e); }
-                    clearTimeout(evaSpeakingTimer);
-                    isEvaSpeaking = false;
-                    currentSpokenText = '';
+                    // Instant interruption: Cut EVA off immediately, invalidate pending speak timers, & abort in-flight request!
+                    voiceTurnSeq++;
+                    stopAnamSpeech().catch(() => {});
+                    if (voiceAbort) { voiceAbort.abort(); voiceAbort = null; }
                     const videoStatus = document.getElementById('videoStatus');
                     if (videoStatus) videoStatus.textContent = 'Mendengarkan...';
+                } else if (voiceTurnInFlight && voiceAbort) {
+                    // User started a new utterance while previous turn was still fetching — abort old turn immediately
+                    // instead of waiting for USER_TURN_DEBOUNCE_MS so old response can't race in.
+                    voiceTurnSeq++;
+                    voiceAbort.abort();
+                    voiceAbort = null;
                 }
+
+                // Accumulate fragments arriving inside USER_TURN_DEBOUNCE_MS so STT splits aren't lost
+                pendingVoiceUtterance = pendingVoiceUtterance
+                    ? (pendingVoiceUtterance + ' ' + userText)
+                    : userText;
+                handledUserMessageIds.add(last.id);
+
+                // Adaptive debounce: fast 350ms for short greetings/thanks, 1100ms for longer utterances
+                const isQuickGreeting = /^(halo|hai|hi|pagi|siang|sore|malam|terima kasih|makasih|thanks|oke|ok|siap|baik)[!?. ]*$/i.test(pendingVoiceUtterance.trim());
+                const debounceMs = isQuickGreeting ? 350 : USER_TURN_DEBOUNCE_MS;
 
                 clearTimeout(voiceTurnTimer);
                 voiceTurnTimer = setTimeout(() => {
-                    if (callState !== 'active' || handledUserMessageIds.has(last.id)) return;
-                    handledUserMessageIds.add(last.id);
-                    runVoiceTurn(userText);
-                }, USER_TURN_DEBOUNCE_MS);
+                    const combined = pendingVoiceUtterance.trim();
+                    pendingVoiceUtterance = '';
+                    if (callState !== 'active' || !combined) return;
+                    runVoiceTurn(combined);
+                }, debounceMs);
             });
 
             // Status indicator: reflect user speech in HUD only when EVA is not speaking
@@ -2648,6 +2700,40 @@
                 stopStatusCycle();
                 document.getElementById('videoStatus').textContent = 'Mendengarkan...';
             });
+
+            // Sync local speaking state when Anam SDK interrupts an active TalkMessageStream
+            if (anamSdk.AnamEvent.TALK_STREAM_INTERRUPTED) {
+                anamClient.addListener(anamSdk.AnamEvent.TALK_STREAM_INTERRUPTED, (correlationId) => {
+                    console.log('[Anam] TALK_STREAM_INTERRUPTED:', correlationId);
+                    clearTimeout(evaSpeakingTimer);
+                    isEvaSpeaking = false;
+                    currentSpokenText = '';
+                    activeTalkStream = null;
+                    if (callState === 'active') {
+                        const vs = document.getElementById('videoStatus');
+                        if (vs && !voiceTurnInFlight) vs.textContent = 'Mendengarkan...';
+                    }
+                });
+            }
+
+            // Use real persona endOfSpeech event (with 500ms WebRTC playout tail) instead of relying only on guessed timer
+            if (anamSdk.AnamEvent.MESSAGE_STREAM_EVENT_RECEIVED) {
+                anamClient.addListener(anamSdk.AnamEvent.MESSAGE_STREAM_EVENT_RECEIVED, (ev) => {
+                    if (callState !== 'active' || !ev) return;
+                    if (ev.role === 'persona' && ev.endOfSpeech && isEvaSpeaking) {
+                        clearTimeout(evaSpeakingTimer);
+                        evaSpeakingTimer = setTimeout(() => {
+                            isEvaSpeaking = false;
+                            currentSpokenText = '';
+                            activeTalkStream = null;
+                            if (callState === 'active' && !voiceTurnInFlight) {
+                                const vs = document.getElementById('videoStatus');
+                                if (vs) vs.textContent = 'Mendengarkan...';
+                            }
+                        }, 500);
+                    }
+                });
+            }
 
             anamClient.addListener(anamSdk.AnamEvent.MESSAGE_DELIVERY_FAILED, (failure) => {
                 console.warn('Anam message delivery failed:', failure);
@@ -2666,6 +2752,8 @@
             if (voiceAbort) { voiceAbort.abort(); voiceAbort = null; }
             activeTalkStream = null;
             lastTurn = { text: '', at: 0, answered: true };
+            pendingVoiceUtterance = '';
+            fillerStartedAt = 0;
             handledUserMessageIds.clear();
             brainMode = 'anam';
             if (voiceTurnInFlight) { voiceTurnInFlight = false; setProcessing(false); }
@@ -3015,9 +3103,8 @@
 
                 if (brainMode === 'ai-be') {
                     // ── Trick 9: Greeting with Listening state ───────────────────────
-                    videoStatus.textContent = 'Mendengarkan...';
+                    // Let speakViaAnam set "Berbicara..." and endOfSpeech/timer return it to "Mendengarkan..."
                     speakViaAnam(VOICE_GREETING)
-                        .then(() => { if (callState === 'active') videoStatus.textContent = 'Mendengarkan...'; })
                         .catch(err => console.warn('Greeting failed:', err));
                 }
 
