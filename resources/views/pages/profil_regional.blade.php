@@ -1369,7 +1369,7 @@
                             <td class="text-num font-bold">${fmtDec(r.sga_jml)}</td>
                             ${hasRkap ? `
                                 <td class="text-num">${fmtDec(r.sga_rkap)}</td>
-                                <td class="text-num font-bold ${pct > 100 ? 'val-negative' : ''}">${fmtDec(pct)}%</td>
+                                <td class="text-num font-bold">${fmtDec(pct)}%</td>
                             ` : ''}
                         </tr>
                     `;
