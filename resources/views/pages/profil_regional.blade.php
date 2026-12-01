@@ -1,0 +1,1758 @@
+@extends('layouts.app')
+
+@section('title', 'Profil Regional')
+
+@section('styles')
+    <style>
+        html,
+        body {
+            height: auto !important;
+            min-height: 100vh;
+            overflow-y: auto !important;
+            background-color: #f8fafc !important;
+            color: #1e293b;
+            font-family: 'Google Sans', 'Inter', 'Roboto', sans-serif;
+        }
+
+        .profil-container {
+            padding: 0;
+            margin: 0;
+            width: 100%;
+            min-height: 100vh;
+            background: #f8fafc;
+            box-sizing: border-box;
+        }
+
+        /* Header dengan padding kiri agar tidak bertindih dengan tombol menu sidebar */
+        .pr-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 40px 10px 72px;
+            background: #ffffff;
+            border-bottom: 1px solid #e5e7eb;
+            min-height: 60px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            position: sticky;
+            top: 0;
+            z-index: 40;
+        }
+
+        .pr-header-logo {
+            width: 130px;
+            height: 42px;
+            display: flex;
+            align-items: center;
+        }
+
+        .pr-header-logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .pr-header-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 2px;
+        }
+
+        .pr-header-center h1 {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: #166534;
+            margin: 0;
+            line-height: 1.2;
+            letter-spacing: -0.3px;
+        }
+
+        .pr-header-center p {
+            font-size: 0.78rem;
+            color: #64748b;
+            margin: 0;
+        }
+
+        .pr-header-right {
+            display: flex;
+            align-items: center;
+        }
+
+        .pr-header-right img {
+            height: 42px;
+            width: auto;
+            object-fit: contain;
+        }
+
+        /* Tab Bar — tema hijau senada */
+        .pr-tabs-wrapper {
+            background: #ffffff;
+            border-bottom: 1px solid #d1fae5;
+            padding: 0 40px 0 72px;
+            overflow-x: auto;
+            scrollbar-width: thin;
+        }
+
+        .pr-tabs {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: max-content;
+            padding: 10px 0;
+        }
+
+        .pr-tab-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #166534;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .pr-tab-btn:hover {
+            background: #dcfce7;
+            border-color: #86efac;
+            color: #14532d;
+        }
+
+        .pr-tab-btn.active {
+            background: #166534;
+            border-color: #166534;
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(22, 101, 52, 0.25);
+        }
+
+        /* Main Content — hampir full screen */
+        .pr-content {
+            max-width: 100%;
+            margin: 0;
+            padding: 22px 40px 48px;
+        }
+
+        /* Cards Grid */
+        .pr-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .pr-cards-grid-4 {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        @media (max-width: 1280px) {
+            .pr-cards-grid-4 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 1024px) {
+            .pr-cards-grid,
+            .pr-cards-grid-4 {
+                grid-template-columns: 1fr;
+            }
+            .pr-header,
+            .pr-tabs-wrapper {
+                padding-left: 64px;
+                padding-right: 16px;
+            }
+            .pr-content {
+                padding: 16px;
+            }
+        }
+
+        .pr-metric-card {
+            background: #ffffff;
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
+            padding: 22px 24px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .pr-metric-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 24px rgba(15, 23, 42, 0.09);
+        }
+
+        .pr-metric-card.card-luas:hover { border-color: #166534; }
+        .pr-metric-card.card-sdm:hover { border-color: #0d9488; }
+        .pr-metric-card.card-sga:hover { border-color: #f97316; }
+        .pr-metric-card.card-revenue:hover { border-color: #15803d; }
+
+        .pr-card-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .pr-card-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
+            flex-shrink: 0;
+        }
+
+        .card-luas .pr-card-icon { background: #dcfce7; color: #166534; }
+        .card-sdm .pr-card-icon { background: #ccfbf1; color: #0d9488; }
+        .card-sga .pr-card-icon { background: #ffedd5; color: #f97316; }
+        .card-revenue .pr-card-icon { background: #dcfce7; color: #15803d; }
+
+        .pr-card-label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #64748b;
+        }
+
+        .pr-card-hint {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            background: #f1f5f9;
+            color: #475569;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .pr-metric-card:hover .pr-card-hint {
+            background: #166534;
+            color: #ffffff;
+        }
+
+        .pr-main-value {
+            font-size: 1.85rem;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.15;
+            margin-bottom: 4px;
+            word-break: break-word;
+        }
+
+        .pr-main-sub {
+            font-size: 0.8rem;
+            color: #64748b;
+            margin-bottom: 16px;
+        }
+
+        .pr-breakdown-list {
+            border-top: 1px dashed #e2e8f0;
+            padding-top: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .pr-breakdown-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.84rem;
+        }
+
+        .pr-breakdown-row span:first-child {
+            color: #64748b;
+        }
+
+        .pr-breakdown-row span:last-child {
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        /* Note Banner */
+        .pr-note-banner {
+            margin-top: 20px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            color: #92400e;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Charts & Summary Table */
+        .pr-section-card {
+            background: #ffffff;
+            border-radius: 12px;
+            border: 1px solid #d1fae5;
+            border-left: 4px solid #166534;
+            padding: 20px 24px;
+            box-shadow: 0 2px 6px rgba(22, 101, 52, 0.06);
+            margin-top: 22px;
+        }
+
+        .pr-section-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin: 0 0 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .pr-charts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+            margin-top: 22px;
+        }
+
+        @media (max-width: 1100px) {
+            .pr-charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .pr-chart-box {
+            background: #ffffff;
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
+            padding: 18px 20px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        }
+
+        .pr-chart-box h3 {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin: 0 0 12px;
+        }
+
+        .pr-table-wrap {
+            overflow-x: auto;
+        }
+
+        .pr-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.83rem;
+        }
+
+        .pr-table th {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: #166534;
+            color: #ffffff;
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 0.72rem;
+            letter-spacing: 0.04em;
+            padding: 11px 12px;
+            border-bottom: 2px solid #14532d;
+            border-right: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow: inset 0 -2px 0 #14532d;
+            white-space: nowrap;
+        }
+
+        .pr-table th:nth-child(even) {
+            background: #166534;
+        }
+
+        .pr-table th.sortable-th:hover {
+            background: #14532d;
+            color: #dcfce7;
+        }
+
+        .pr-table th:last-child {
+            border-right: none;
+        }
+
+        .pr-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #f1f5f9;
+            border-right: 1px solid #eef2f6;
+            color: #1e293b;
+            white-space: nowrap;
+        }
+
+        .pr-table tbody td:nth-child(even) {
+            background-color: rgba(241, 245, 249, 0.55);
+        }
+
+        .pr-table td:last-child {
+            border-right: none;
+        }
+
+        .pr-table tbody tr:hover td {
+            background-color: #ecfdf5 !important;
+        }
+
+        .pr-table tbody tr.clickable-row {
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .pr-table tfoot td {
+            background: #f1f5f9;
+            font-weight: 800;
+            color: #0f172a;
+            border-top: 2px solid #cbd5e1;
+            border-right: 1px solid #e2e8f0;
+            padding: 11px 12px;
+        }
+
+        .pr-table tfoot td:last-child {
+            border-right: none;
+        }
+
+        .text-num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .val-negative {
+            color: #dc2626 !important;
+            font-weight: 700;
+        }
+
+        /* Modal Drill-Down */
+        .pr-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(3px);
+            z-index: 100000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .pr-modal-backdrop.open {
+            display: flex;
+        }
+
+        .pr-modal {
+            background: #ffffff;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 92vw;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            overflow: hidden;
+            animation: modalFadeIn 0.2s ease-out;
+        }
+
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: scale(0.97) translateY(8px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .pr-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 24px;
+            border-bottom: 1px solid #e2e8f0;
+            background: #f8fafc;
+        }
+
+        .pr-modal-title {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin: 0;
+        }
+
+        .pr-modal-subtitle {
+            font-size: 0.78rem;
+            color: #64748b;
+            margin: 2px 0 0;
+        }
+
+        .pr-modal-close {
+            width: 34px;
+            height: 34px;
+            border-radius: 9999px;
+            border: 1px solid #e2e8f0;
+            background: #ffffff;
+            color: #475569;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            transition: all 0.15s;
+        }
+
+        .pr-modal-close:hover {
+            background: #ef4444;
+            color: #ffffff;
+            border-color: #ef4444;
+        }
+
+        .pr-modal-toolbar {
+            padding: 12px 24px;
+            border-bottom: 1px solid #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .pr-search-input {
+            padding: 8px 14px 8px 36px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            width: 280px;
+            max-width: 100%;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .pr-search-input:focus {
+            border-color: #166534;
+            box-shadow: 0 0 0 3px rgba(22, 101, 52, 0.12);
+        }
+
+        .pr-modal-body {
+            overflow: auto;
+            padding: 0 24px 20px;
+            flex: 1;
+        }
+
+        .sortable-th {
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .sortable-th:hover {
+            color: #1d4ed8;
+        }
+    </style>
+@endsection
+
+@section('content')
+    <div class="profil-container">
+        <!-- Header -->
+        <header class="pr-header">
+            <div class="pr-header-logo">
+                <img src="{{ asset('danantara.png') }}" alt="Danantara">
+            </div>
+            <div class="pr-header-center">
+                <h1>Profil Regional</h1>
+                <p>Ringkasan Luas Areal, SDM, &amp; SGA per Regional dan Rincian Unit Kebun</p>
+            </div>
+            <div class="pr-header-right">
+                <img src="{{ asset('ptpn1.png') }}" alt="PTPN 1">
+            </div>
+        </header>
+
+        <!-- Tab Navigation -->
+        <div class="pr-tabs-wrapper">
+            <div class="pr-tabs" id="regionalTabsNav">
+                <button type="button" class="pr-tab-btn active" data-tab="SUMMARY">
+                    <i class="fas fa-chart-pie"></i>
+                    <span>Executive Summary</span>
+                </button>
+                @foreach ($regionalTabs as $tab)
+                    <button type="button" class="pr-tab-btn" data-tab="{{ $tab['kode'] }}">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <span>{{ $tab['nama'] }}</span>
+                    </button>
+                @endforeach
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <main class="pr-content">
+            <!-- TAB 1: EXECUTIVE SUMMARY -->
+            <section id="tab-panel-SUMMARY" class="pr-tab-panel">
+                <!-- 4 Summary Cards -->
+                <div class="pr-cards-grid-4">
+                    <!-- Card Luas Areal -->
+                    <div class="pr-metric-card card-luas" onclick="openSummaryModal('luas')">
+                        <div>
+                            <div class="pr-card-top">
+                                <div class="flex items-center gap-3">
+                                    <div class="pr-card-icon"><i class="fas fa-seedling"></i></div>
+                                    <div>
+                                        <div class="pr-card-label">Total Luas Areal</div>
+                                        <div class="text-xs text-gray-400">Seluruh Regional</div>
+                                    </div>
+                                </div>
+                                <span class="pr-card-hint"><i class="fas fa-table"></i> Rincian</span>
+                            </div>
+                            <div class="pr-main-value">
+                                {{ number_format($grandTotals['luas_pasca'], 2, ',', '.') }} <span class="text-sm font-semibold text-gray-500">Ha</span>
+                            </div>
+                            <div class="pr-main-sub">Luas Pasca Mutasi</div>
+                        </div>
+                        <div class="pr-breakdown-list">
+                            <div class="pr-breakdown-row">
+                                <span>Luas Awal</span>
+                                <span>{{ number_format($grandTotals['luas_awal'], 2, ',', '.') }} Ha</span>
+                            </div>
+                            <div class="pr-breakdown-row">
+                                <span>Mutasi PALM</span>
+                                <span>{{ number_format($grandTotals['mutasi_palm'], 2, ',', '.') }} Ha</span>
+                            </div>
+                            <div class="pr-breakdown-row">
+                                <span>Mutasi SGN</span>
+                                <span>{{ number_format($grandTotals['mutasi_sgn'], 2, ',', '.') }} Ha</span>
+                            </div>
+                            <div class="pr-breakdown-row">
+                                <span>Total Mutasi</span>
+                                <span>{{ number_format($grandTotals['mutasi_total'], 2, ',', '.') }} Ha</span>
+                            </div>
+                            <div class="pr-breakdown-row">
+                                <span>% Mutasi</span>
+                                <span>{{ $grandTotals['luas_awal'] > 0 ? number_format(($grandTotals['mutasi_total'] / $grandTotals['luas_awal']) * 100, 2, ',', '.') : '0,00' }}%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card SDM -->
+                    <div class="pr-metric-card card-sdm" onclick="openSummaryModal('sdm')">
+                        <div>
+                            <div class="pr-card-top">
+                                <div class="flex items-center gap-3">
+                                    <div class="pr-card-icon"><i class="fas fa-users"></i></div>
+                                    <div>
+                                        <div class="pr-card-label">Total SDM</div>
+                                        <div class="text-xs text-gray-400">Regional &amp; Head Office</div>
+                                    </div>
+                                </div>
+                                <span class="pr-card-hint"><i class="fas fa-table"></i> Rincian</span>
+                            </div>
+                            <div class="pr-main-value">
+                                {{ number_format($grandTotals['sdm_jml'], 0, ',', '.') }} <span class="text-sm font-semibold text-gray-500">Org</span>
+                            </div>
+                            <div class="pr-main-sub">Total Karyawan Tercatat</div>
+                        </div>
+                        <div class="pr-breakdown-list">
+                            <div class="pr-breakdown-row">
+                                <span>Karyawan Tetap</span>
+                                <span>{{ number_format($grandTotals['sdm_tetap'], 0, ',', '.') }} Org</span>
+                            </div>
+                            <div class="pr-breakdown-row">
+                                <span>PKWT</span>
+                                <span>{{ number_format($grandTotals['sdm_pkwt'], 0, ',', '.') }} Org</span>
+                            </div>
+                            <div class="pr-breakdown-row">
+                                <span>Rasio Tetap</span>
+                                <span>
+                                    {{ $grandTotals['sdm_jml'] > 0 ? number_format(($grandTotals['sdm_tetap'] / $grandTotals['sdm_jml']) * 100, 2, ',', '.') : '0,00' }}%
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card SGA -->
+                    <div class="pr-metric-card card-sga" onclick="openSummaryModal('sga')">
+                        <div>
+                            <div class="pr-card-top">
+                                <div class="flex items-center gap-3">
+                                    <div class="pr-card-icon"><i class="fas fa-coins"></i></div>
+                                    <div>
+                                        <div class="pr-card-label">Total SGA</div>
+                                        <div class="text-xs text-gray-400">Regional &amp; Head Office</div>
+                                    </div>
+                                </div>
+                                <span class="pr-card-hint"><i class="fas fa-table"></i> Rincian</span>
+                            </div>
+                            <div class="pr-main-value">
+                                Rp {{ number_format($grandTotals['sga_jml'] / 1000000000, 2, ',', '.') }} <span class="text-sm font-semibold text-gray-500">M</span>
+                            </div>
+                            <div class="pr-main-sub">Rp {{ number_format($grandTotals['sga_jml'], 2, ',', '.') }}</div>
+                        </div>
+                        <div class="pr-breakdown-list">
+                            <div class="pr-breakdown-row">
+                                <span>P. Cost</span>
+                                <span>Rp {{ number_format($grandTotals['sga_pcost'] / 1000000000, 2, ',', '.') }} M</span>
+                            </div>
+                            <div class="pr-breakdown-row">
+                                <span>Non P. Cost</span>
+                                <span>Rp {{ number_format($grandTotals['sga_non_pcost'] / 1000000000, 2, ',', '.') }} M</span>
+                            </div>
+                            <div class="pr-breakdown-row">
+                                <span>SGA RKAP</span>
+                                <span>Rp {{ number_format($grandTotals['sga_rkap'] / 1000000000, 2, ',', '.') }} M</span>
+                            </div>
+                            <div class="pr-breakdown-row">
+                                <span>% Realisasi vs RKAP</span>
+                                <span>{{ $grandTotals['sga_rkap'] > 0 ? number_format(($grandTotals['sga_jml'] / $grandTotals['sga_rkap']) * 100, 2, ',', '.') : '0,00' }}%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card Revenue -->
+                    <div class="pr-metric-card card-revenue" onclick="openSummaryModal('revenue')">
+                        <div>
+                            <div class="pr-card-top">
+                                <div class="flex items-center gap-3">
+                                    <div class="pr-card-icon"><i class="fas fa-chart-line"></i></div>
+                                    <div>
+                                        <div class="pr-card-label">Total Revenue</div>
+                                        <div class="text-xs text-gray-400">Regional &amp; Head Office</div>
+                                    </div>
+                                </div>
+                                <span class="pr-card-hint"><i class="fas fa-table"></i> Rincian</span>
+                            </div>
+                            <div class="pr-main-value">
+                                Rp {{ number_format($grandTotals['revenue'] / 1000000000, 2, ',', '.') }} <span class="text-sm font-semibold text-gray-500">M</span>
+                            </div>
+                            <div class="pr-main-sub">Rp {{ number_format($grandTotals['revenue'], 2, ',', '.') }}</div>
+                        </div>
+                        <div class="pr-breakdown-list">
+                            @php
+                                $hoRev = collect($allGroups)->firstWhere('kode', 'HO')['totals']['revenue'] ?? 0;
+                                $regRev = $grandTotals['revenue'] - $hoRev;
+                            @endphp
+                            <div class="pr-breakdown-row">
+                                <span>Regional (1&ndash;8)</span>
+                                <span>Rp {{ number_format($regRev / 1000000000, 2, ',', '.') }} M</span>
+                            </div>
+                            <div class="pr-breakdown-row">
+                                <span>Head Office (HO)</span>
+                                <span>Rp {{ number_format($hoRev / 1000000000, 2, ',', '.') }} M</span>
+                            </div>
+                            <div class="pr-breakdown-row">
+                                <span>Total Unit / Entitas</span>
+                                <span>{{ number_format($grandTotals['unit_count'], 0, ',', '.') }} Unit</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4 Charts (2x2 Grid) -->
+                <div class="pr-charts-grid">
+                    <div class="pr-chart-box">
+                        <h3><i class="fas fa-seedling mr-1.5" style="color: #166534;"></i> Luas Areal per Entitas (Ha)</h3>
+                        <div style="height: 260px; position: relative;">
+                            <canvas id="chartSummaryLuas"></canvas>
+                        </div>
+                    </div>
+                    <div class="pr-chart-box">
+                        <h3><i class="fas fa-users mr-1.5" style="color: #0d9488;"></i> Komposisi SDM per Entitas (Org)</h3>
+                        <div style="height: 260px; position: relative;">
+                            <canvas id="chartSummarySdm"></canvas>
+                        </div>
+                    </div>
+                    <div class="pr-chart-box">
+                        <h3><i class="fas fa-coins mr-1.5" style="color: #f97316;"></i> SGA Realisasi vs RKAP per Entitas (Miliar Rp)</h3>
+                        <div style="height: 260px; position: relative;">
+                            <canvas id="chartSummarySga"></canvas>
+                        </div>
+                    </div>
+                    <div class="pr-chart-box">
+                        <h3><i class="fas fa-chart-line mr-1.5" style="color: #166534;"></i> Revenue per Entitas (Miliar Rp)</h3>
+                        <div style="height: 260px; position: relative;">
+                            <canvas id="chartSummaryRevenue"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panel Rincian Dinamis Level Kebun/Unit saat Bar Chart diklik -->
+                <div id="chartDrilldownPanel" class="pr-section-card" style="display: none;">
+                    <div class="pr-section-title" style="margin-bottom: 12px;">
+                        <div>
+                            <span id="drilldownTitle" class="text-base font-extrabold text-slate-900">Rincian Unit Kebun</span>
+                            <p id="drilldownSubtitle" class="text-xs font-normal text-slate-500 mt-0.5 mb-0"></p>
+                        </div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <div class="inline-flex rounded-lg bg-slate-100 p-1 gap-1" id="drilldownMetricTabs">
+                                <button type="button" class="px-3 py-1 rounded-md text-xs font-semibold transition" data-dd-metric="luas" onclick="switchDrilldownMetric('luas')">Luas Areal</button>
+                                <button type="button" class="px-3 py-1 rounded-md text-xs font-semibold transition" data-dd-metric="sdm" onclick="switchDrilldownMetric('sdm')">SDM</button>
+                                <button type="button" class="px-3 py-1 rounded-md text-xs font-semibold transition" data-dd-metric="sga" onclick="switchDrilldownMetric('sga')">SGA</button>
+                            </div>
+                            <button type="button" class="pr-modal-close" onclick="closeDrilldownPanel()" title="Tutup Rincian">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-3 flex-wrap mb-3">
+                        <div class="relative">
+                            <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-xs"></i>
+                            <input type="text" id="drilldownSearchInput" class="pr-search-input" placeholder="Cari Plant atau Unit Kebun..." oninput="renderDrilldownTable()">
+                        </div>
+                        <div id="drilldownRowCount" class="text-xs font-semibold text-gray-500"></div>
+                    </div>
+                    <div class="pr-table-wrap" style="max-height: 440px; overflow-y: auto;">
+                        <table class="pr-table">
+                            <thead id="drilldownTableHead"></thead>
+                            <tbody id="drilldownTableBody"></tbody>
+                            <tfoot id="drilldownTableFoot"></tfoot>
+                        </table>
+                    </div>
+                    <div id="drilldownNote" class="pr-note-banner" style="display: none;">
+                        <i class="fas fa-info-circle text-amber-600 text-base"></i>
+                        <span id="drilldownNoteText"></span>
+                    </div>
+                </div>
+
+                <!-- Summary Table -->
+                <div class="pr-section-card">
+                    <div class="pr-section-title">
+                        <span style="color: #166534;"><i class="fas fa-table mr-2"></i>Rekapitulasi Profil Seluruh Regional &amp; Head Office</span>
+                        <span class="text-xs font-normal text-gray-500">Klik baris regional untuk membuka tab detailnya</span>
+                    </div>
+                    <div class="pr-table-wrap">
+                        <table class="pr-table">
+                            <thead>
+                                <tr>
+                                    <th>Entitas / Regional</th>
+                                    <th class="text-num">Unit</th>
+                                    <th class="text-num">Luas Awal (Ha)</th>
+                                    <th class="text-num">Mutasi (Ha)</th>
+                                    <th class="text-num">Luas Pasca (Ha)</th>
+                                    <th class="text-num">SDM Tetap</th>
+                                    <th class="text-num">SDM PKWT</th>
+                                    <th class="text-num">Total SDM</th>
+                                    <th class="text-num">SGA P. Cost (Rp)</th>
+                                    <th class="text-num">SGA Non P. Cost (Rp)</th>
+                                    <th class="text-num">Total SGA (Rp)</th>
+                                    <th class="text-num">SGA RKAP (Rp)</th>
+                                    <th class="text-num">Revenue (Rp)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($allGroups as $grp)
+                                    @php $t = $grp['totals']; @endphp
+                                    <tr class="{{ $grp['kode'] !== 'HO' ? 'clickable-row' : '' }}"
+                                        @if ($grp['kode'] !== 'HO') onclick="switchTab('{{ $grp['kode'] }}')" @endif>
+                                        <td class="font-bold">
+                                            {{ $grp['nama'] }}
+                                            @if ($grp['kode'] === 'HO')
+                                                <span class="ml-1 text-xs px-2 py-0.5 rounded bg-gray-100 text-gray-600 font-semibold">HO</span>
+                                            @endif
+                                        </td>
+                                        <td class="text-num">{{ number_format($t['unit_count'], 0, ',', '.') }}</td>
+                                        <td class="text-num">{{ number_format($t['luas_awal'], 2, ',', '.') }}</td>
+                                        <td class="text-num">{{ number_format($t['mutasi_total'], 2, ',', '.') }}</td>
+                                        <td class="text-num font-bold {{ $t['luas_pasca'] < 0 ? 'val-negative' : '' }}">
+                                            {{ number_format($t['luas_pasca'], 2, ',', '.') }}
+                                        </td>
+                                        <td class="text-num">{{ number_format($t['sdm_tetap'], 0, ',', '.') }}</td>
+                                        <td class="text-num">{{ number_format($t['sdm_pkwt'], 0, ',', '.') }}</td>
+                                        <td class="text-num font-bold">{{ number_format($t['sdm_jml'], 0, ',', '.') }}</td>
+                                        <td class="text-num">{{ number_format($t['sga_pcost'], 2, ',', '.') }}</td>
+                                        <td class="text-num">{{ number_format($t['sga_non_pcost'], 2, ',', '.') }}</td>
+                                        <td class="text-num font-bold">{{ number_format($t['sga_jml'], 2, ',', '.') }}</td>
+                                        <td class="text-num">{{ number_format($t['sga_rkap'], 2, ',', '.') }}</td>
+                                        <td class="text-num font-bold" style="color: #166534;">{{ number_format($t['revenue'], 2, ',', '.') }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td>TOTAL KESELURUHAN</td>
+                                    <td class="text-num">{{ number_format($grandTotals['unit_count'], 0, ',', '.') }}</td>
+                                    <td class="text-num">{{ number_format($grandTotals['luas_awal'], 2, ',', '.') }}</td>
+                                    <td class="text-num">{{ number_format($grandTotals['mutasi_total'], 2, ',', '.') }}</td>
+                                    <td class="text-num">{{ number_format($grandTotals['luas_pasca'], 2, ',', '.') }}</td>
+                                    <td class="text-num">{{ number_format($grandTotals['sdm_tetap'], 0, ',', '.') }}</td>
+                                    <td class="text-num">{{ number_format($grandTotals['sdm_pkwt'], 0, ',', '.') }}</td>
+                                    <td class="text-num">{{ number_format($grandTotals['sdm_jml'], 0, ',', '.') }}</td>
+                                    <td class="text-num">{{ number_format($grandTotals['sga_pcost'], 2, ',', '.') }}</td>
+                                    <td class="text-num">{{ number_format($grandTotals['sga_non_pcost'], 2, ',', '.') }}</td>
+                                    <td class="text-num">{{ number_format($grandTotals['sga_jml'], 2, ',', '.') }}</td>
+                                    <td class="text-num">{{ number_format($grandTotals['sga_rkap'], 2, ',', '.') }}</td>
+                                    <td class="text-num">{{ number_format($grandTotals['revenue'], 2, ',', '.') }}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB REGIONAL 1..8 -->
+            @foreach ($regionalTabs as $tab)
+                @php $t = $tab['totals']; @endphp
+                <section id="tab-panel-{{ $tab['kode'] }}" class="pr-tab-panel" style="display: none;">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                        <div>
+                            <h2 class="text-xl font-extrabold text-slate-900 m-0">{{ $tab['nama'] }}</h2>
+                            <p class="text-xs text-slate-500 mt-1">
+                                Klik pada masing-masing card di bawah untuk melihat rincian per unit kebun ({{ $t['unit_count'] }} unit tercatat).
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- 3 Card Utama -->
+                    <div class="pr-cards-grid">
+                        <!-- Card Luas Areal -->
+                        <div class="pr-metric-card card-luas" onclick="openRegionalModal('{{ $tab['kode'] }}', 'luas')">
+                            <div>
+                                <div class="pr-card-top">
+                                    <div class="flex items-center gap-3">
+                                        <div class="pr-card-icon"><i class="fas fa-seedling"></i></div>
+                                        <div>
+                                            <div class="pr-card-label">Luas Areal</div>
+                                            <div class="text-xs text-gray-400">Hektar (Ha)</div>
+                                        </div>
+                                    </div>
+                                    <span class="pr-card-hint"><i class="fas fa-search-plus"></i> Rincian Kebun</span>
+                                </div>
+                                <div class="pr-main-value {{ $t['luas_pasca'] < 0 ? 'val-negative' : '' }}">
+                                    {{ number_format($t['luas_pasca'], 2, ',', '.') }} <span class="text-sm font-semibold text-gray-500">Ha</span>
+                                </div>
+                                <div class="pr-main-sub">Luas Pasca Mutasi</div>
+                            </div>
+                            <div class="pr-breakdown-list">
+                                <div class="pr-breakdown-row">
+                                    <span>Luas Awal</span>
+                                    <span>{{ number_format($t['luas_awal'], 2, ',', '.') }} Ha</span>
+                                </div>
+                                <div class="pr-breakdown-row">
+                                    <span>Mutasi PALM</span>
+                                    <span>{{ number_format($t['mutasi_palm'], 2, ',', '.') }} Ha</span>
+                                </div>
+                                <div class="pr-breakdown-row">
+                                    <span>Mutasi SGN</span>
+                                    <span>{{ number_format($t['mutasi_sgn'], 2, ',', '.') }} Ha</span>
+                                </div>
+                                <div class="pr-breakdown-row">
+                                    <span>Total Mutasi</span>
+                                    <span>{{ number_format($t['mutasi_total'], 2, ',', '.') }} Ha</span>
+                                </div>
+                                <div class="pr-breakdown-row">
+                                    <span>% Mutasi</span>
+                                    <span>{{ $t['luas_awal'] > 0 ? number_format(($t['mutasi_total'] / $t['luas_awal']) * 100, 2, ',', '.') : '0,00' }}%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card SDM -->
+                        <div class="pr-metric-card card-sdm" onclick="openRegionalModal('{{ $tab['kode'] }}', 'sdm')">
+                            <div>
+                                <div class="pr-card-top">
+                                    <div class="flex items-center gap-3">
+                                        <div class="pr-card-icon"><i class="fas fa-users"></i></div>
+                                        <div>
+                                            <div class="pr-card-label">SDM</div>
+                                            <div class="text-xs text-gray-400">Orang (Org)</div>
+                                        </div>
+                                    </div>
+                                    <span class="pr-card-hint"><i class="fas fa-search-plus"></i> Rincian Kebun</span>
+                                </div>
+                                <div class="pr-main-value">
+                                    {{ number_format($t['sdm_jml'], 0, ',', '.') }} <span class="text-sm font-semibold text-gray-500">Org</span>
+                                </div>
+                                <div class="pr-main-sub">Jumlah Karyawan</div>
+                            </div>
+                            <div class="pr-breakdown-list">
+                                <div class="pr-breakdown-row">
+                                    <span>Karyawan Tetap</span>
+                                    <span>{{ number_format($t['sdm_tetap'], 0, ',', '.') }} Org</span>
+                                </div>
+                                <div class="pr-breakdown-row">
+                                    <span>PKWT</span>
+                                    <span>{{ number_format($t['sdm_pkwt'], 0, ',', '.') }} Org</span>
+                                </div>
+                                <div class="pr-breakdown-row">
+                                    <span>Rasio Tetap</span>
+                                    <span>
+                                        {{ $t['sdm_jml'] > 0 ? number_format(($t['sdm_tetap'] / $t['sdm_jml']) * 100, 2, ',', '.') : '0,00' }}%
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card SGA -->
+                        <div class="pr-metric-card card-sga" onclick="openRegionalModal('{{ $tab['kode'] }}', 'sga')">
+                            <div>
+                                <div class="pr-card-top">
+                                    <div class="flex items-center gap-3">
+                                        <div class="pr-card-icon"><i class="fas fa-coins"></i></div>
+                                        <div>
+                                            <div class="pr-card-label">SGA</div>
+                                            <div class="text-xs text-gray-400">Rupiah (Rp)</div>
+                                        </div>
+                                    </div>
+                                    <span class="pr-card-hint"><i class="fas fa-search-plus"></i> Rincian Kebun</span>
+                                </div>
+                                <div class="pr-main-value">
+                                    Rp {{ number_format($t['sga_jml'] / 1000000000, 2, ',', '.') }} <span class="text-sm font-semibold text-gray-500">M</span>
+                                </div>
+                                <div class="pr-main-sub">Rp {{ number_format($t['sga_jml'], 2, ',', '.') }}</div>
+                            </div>
+                            <div class="pr-breakdown-list">
+                                <div class="pr-breakdown-row">
+                                    <span>P. Cost</span>
+                                    <span>Rp {{ number_format($t['sga_pcost'], 2, ',', '.') }}</span>
+                                </div>
+                                <div class="pr-breakdown-row">
+                                    <span>Non P. Cost</span>
+                                    <span>Rp {{ number_format($t['sga_non_pcost'], 2, ',', '.') }}</span>
+                                </div>
+                                <div class="pr-breakdown-row">
+                                    <span>SGA RKAP</span>
+                                    <span>Rp {{ number_format($t['sga_rkap'], 2, ',', '.') }}</span>
+                                </div>
+                                <div class="pr-breakdown-row">
+                                    <span>% Realisasi vs RKAP</span>
+                                    <span>
+                                        {{ $t['sga_rkap'] > 0 ? number_format(($t['sga_jml'] / $t['sga_rkap']) * 100, 2, ',', '.') : '0,00' }}%
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            @endforeach
+        </main>
+    </div>
+
+    <!-- Modal Rincian Per Kebun -->
+    <div id="detailModalBackdrop" class="pr-modal-backdrop" onclick="if(event.target === this) closeDetailModal()">
+        <div class="pr-modal">
+            <div class="pr-modal-header">
+                <div>
+                    <h3 id="modalTitle" class="pr-modal-title">Rincian Per Kebun</h3>
+                    <p id="modalSubtitle" class="pr-modal-subtitle">Detail unit kebun</p>
+                </div>
+                <button type="button" class="pr-modal-close" onclick="closeDetailModal()" aria-label="Tutup">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="pr-modal-toolbar">
+                <div class="relative">
+                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-xs"></i>
+                    <input type="text" id="modalSearchInput" class="pr-search-input" placeholder="Cari Plant atau Unit Kebun..." oninput="renderModalTable()">
+                </div>
+                <div id="modalRowCount" class="text-xs font-semibold text-gray-500"></div>
+            </div>
+            <div class="pr-modal-body">
+                <table class="pr-table" id="modalDetailTable">
+                    <thead id="modalTableHead"></thead>
+                    <tbody id="modalTableBody"></tbody>
+                    <tfoot id="modalTableFoot"></tfoot>
+                </table>
+            </div>
+            <div id="modalNote" class="pr-note-banner" style="display: none; margin: 0 24px 18px;">
+                <i class="fas fa-info-circle text-amber-600 text-base"></i>
+                <span id="modalNoteText"></span>
+            </div>
+        </div>
+    </div>
+@endsection
+
+@section('scripts')
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        const ALL_GROUPS = @json($allGroups);
+        const GROUP_MAP = {};
+        ALL_GROUPS.forEach(g => { GROUP_MAP[g.kode] = g; });
+
+        // Format angka standar Indonesia (seragam 2 digit di belakang koma untuk desimal/Rp)
+        function fmtDec(val) {
+            if (val === null || val === undefined || isNaN(val)) return '-';
+            return new Intl.NumberFormat('id-ID', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(val);
+        }
+
+        function fmtInt(val) {
+            if (val === null || val === undefined || isNaN(val)) return '-';
+            return new Intl.NumberFormat('id-ID', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(val);
+        }
+
+        // Tab Switching
+        function switchTab(tabKode) {
+            document.querySelectorAll('.pr-tab-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tab === tabKode);
+            });
+            document.querySelectorAll('.pr-tab-panel').forEach(panel => {
+                panel.style.display = (panel.id === 'tab-panel-' + tabKode) ? 'block' : 'none';
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        document.querySelectorAll('.pr-tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        // Modal State
+        let currentModalRows = [];
+        let currentMetric = 'luas';
+        let sortState = { key: null, dir: 'asc' };
+
+        function openRegionalModal(kode, metric) {
+            const group = GROUP_MAP[kode];
+            if (!group) return;
+
+            currentMetric = metric;
+            currentModalRows = group.units.map(u => ({
+                label_kode: u.plant || '-',
+                label_nama: u.unit_kebun,
+                luas_awal: u.luas_awal,
+                mutasi_palm: u.mutasi_palm,
+                mutasi_sgn: u.mutasi_sgn,
+                mutasi_total: u.mutasi_total,
+                luas_pasca: u.luas_pasca,
+                sdm_tetap: u.sdm_tetap,
+                sdm_pkwt: u.sdm_pkwt,
+                sdm_jml: u.sdm_jml,
+                sga_pcost: u.sga_pcost,
+                sga_non_pcost: u.sga_non_pcost,
+                sga_jml: u.sga_jml,
+            }));
+
+            const metricTitles = {
+                luas: 'Rincian Luas Areal (Ha)',
+                sdm: 'Rincian SDM (Org)',
+                sga: 'Rincian SGA (Rp)'
+            };
+
+            document.getElementById('modalTitle').textContent = `${metricTitles[metric]} — ${group.nama}`;
+            document.getElementById('modalSubtitle').textContent = `Daftar unit kebun / entitas di ${group.nama}`;
+            document.getElementById('modalSearchInput').value = '';
+            sortState = { key: null, dir: 'asc' };
+
+            const modalNoteEl = document.getElementById('modalNote');
+            if (group.note) {
+                document.getElementById('modalNoteText').innerHTML = `<strong>Catatan:</strong> ${group.note}`;
+                modalNoteEl.style.display = 'flex';
+            } else {
+                modalNoteEl.style.display = 'none';
+            }
+
+            renderModalTable();
+            document.getElementById('detailModalBackdrop').classList.add('open');
+        }
+
+        function openSummaryModal(metric) {
+            currentMetric = metric;
+            currentModalRows = ALL_GROUPS.map(g => ({
+                label_kode: g.kode,
+                label_nama: g.nama,
+                luas_awal: g.totals.luas_awal,
+                mutasi_palm: g.totals.mutasi_palm,
+                mutasi_sgn: g.totals.mutasi_sgn,
+                mutasi_total: g.totals.mutasi_total,
+                luas_pasca: g.totals.luas_pasca,
+                sdm_tetap: g.totals.sdm_tetap,
+                sdm_pkwt: g.totals.sdm_pkwt,
+                sdm_jml: g.totals.sdm_jml,
+                sga_pcost: g.totals.sga_pcost,
+                sga_non_pcost: g.totals.sga_non_pcost,
+                sga_jml: g.totals.sga_jml,
+                sga_rkap: g.totals.sga_rkap,
+                sga_pct: g.totals.sga_rkap > 0 ? (g.totals.sga_jml / g.totals.sga_rkap) * 100 : 0,
+                revenue: g.totals.revenue,
+            }));
+
+            const metricTitles = {
+                luas: 'Rekapitulasi Luas Areal per Regional (Ha)',
+                sdm: 'Rekapitulasi SDM per Entitas (Org)',
+                sga: 'Rekapitulasi SGA per Entitas (Rp)',
+                revenue: 'Rekapitulasi Revenue per Entitas (Rp)'
+            };
+
+            document.getElementById('modalTitle').textContent = metricTitles[metric];
+            document.getElementById('modalSubtitle').textContent = 'Ringkasan seluruh Regional & Head Office';
+            document.getElementById('modalSearchInput').value = '';
+            sortState = { key: null, dir: 'asc' };
+            document.getElementById('modalNote').style.display = 'none';
+
+            renderModalTable();
+            document.getElementById('detailModalBackdrop').classList.add('open');
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detailModalBackdrop').classList.remove('open');
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeDetailModal();
+        });
+
+        function toggleSort(key) {
+            if (sortState.key === key) {
+                sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
+            } else {
+                sortState.key = key;
+                sortState.dir = 'desc';
+            }
+            renderModalTable();
+        }
+
+        function filterAndSortRows(baseRows, query, sortObj) {
+            let rows = baseRows.filter(r => {
+                if (!query) return true;
+                return (r.label_kode && r.label_kode.toLowerCase().includes(query)) ||
+                       (r.label_nama && r.label_nama.toLowerCase().includes(query));
+            });
+
+            if (sortObj.key) {
+                const k = sortObj.key;
+                const dir = sortObj.dir === 'asc' ? 1 : -1;
+                rows = [...rows].sort((a, b) => {
+                    const va = a[k] ?? -Infinity;
+                    const vb = b[k] ?? -Infinity;
+                    if (typeof va === 'string' || typeof vb === 'string') {
+                        return String(va).localeCompare(String(vb)) * dir;
+                    }
+                    return (va - vb) * dir;
+                });
+            }
+            return rows;
+        }
+
+        function renderModalTable() {
+            const query = document.getElementById('modalSearchInput').value.trim().toLowerCase();
+            const rows = filterAndSortRows(currentModalRows, query, sortState);
+
+            document.getElementById('modalRowCount').textContent = `Menampilkan ${rows.length} baris`;
+
+            renderMetricTable(
+                rows,
+                currentMetric,
+                document.getElementById('modalTableHead'),
+                document.getElementById('modalTableBody'),
+                document.getElementById('modalTableFoot'),
+                'toggleSort'
+            );
+        }
+
+        function renderMetricTable(rows, metric, thead, tbody, tfoot, sortFnName) {
+
+            if (metric === 'luas') {
+                thead.innerHTML = `
+                    <tr>
+                        <th>No</th>
+                        <th class="sortable-th" onclick="${sortFnName}('label_kode')">Plant / Kode</th>
+                        <th class="sortable-th" onclick="${sortFnName}('label_nama')">Unit Kebun / Entitas</th>
+                        <th class="text-num sortable-th" onclick="${sortFnName}('luas_awal')">Awal (Ha)</th>
+                        <th class="text-num sortable-th" onclick="${sortFnName}('mutasi_palm')">Mutasi PALM</th>
+                        <th class="text-num sortable-th" onclick="${sortFnName}('mutasi_sgn')">Mutasi SGN</th>
+                        <th class="text-num sortable-th" onclick="${sortFnName}('mutasi_total')">Total Mutasi</th>
+                        <th class="text-num sortable-th" onclick="${sortFnName}('luas_pasca')">Pasca (Ha)</th>
+                    </tr>
+                `;
+
+                let sumAwal = 0, sumPalm = 0, sumSgn = 0, sumMut = 0, sumPasca = 0;
+                tbody.innerHTML = rows.map((r, idx) => {
+                    sumAwal += r.luas_awal || 0;
+                    sumPalm += r.mutasi_palm || 0;
+                    sumSgn += r.mutasi_sgn || 0;
+                    sumMut += r.mutasi_total || 0;
+                    sumPasca += r.luas_pasca || 0;
+
+                    return `
+                        <tr>
+                            <td>${idx + 1}</td>
+                            <td class="font-mono text-xs text-slate-600">${r.label_kode}</td>
+                            <td class="font-semibold">${r.label_nama}</td>
+                            <td class="text-num">${fmtDec(r.luas_awal)}</td>
+                            <td class="text-num">${fmtDec(r.mutasi_palm)}</td>
+                            <td class="text-num">${fmtDec(r.mutasi_sgn)}</td>
+                            <td class="text-num">${fmtDec(r.mutasi_total)}</td>
+                            <td class="text-num font-bold ${r.luas_pasca < 0 ? 'val-negative' : ''}">${fmtDec(r.luas_pasca)}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                tfoot.innerHTML = `
+                    <tr>
+                        <td colspan="3">TOTAL</td>
+                        <td class="text-num">${fmtDec(sumAwal)}</td>
+                        <td class="text-num">${fmtDec(sumPalm)}</td>
+                        <td class="text-num">${fmtDec(sumSgn)}</td>
+                        <td class="text-num">${fmtDec(sumMut)}</td>
+                        <td class="text-num ${sumPasca < 0 ? 'val-negative' : ''}">${fmtDec(sumPasca)}</td>
+                    </tr>
+                `;
+            } else if (metric === 'sdm') {
+                thead.innerHTML = `
+                    <tr>
+                        <th>No</th>
+                        <th class="sortable-th" onclick="${sortFnName}('label_kode')">Plant / Kode</th>
+                        <th class="sortable-th" onclick="${sortFnName}('label_nama')">Unit Kebun / Entitas</th>
+                        <th class="text-num sortable-th" onclick="${sortFnName}('sdm_tetap')">Tetap (Org)</th>
+                        <th class="text-num sortable-th" onclick="${sortFnName}('sdm_pkwt')">PKWT (Org)</th>
+                        <th class="text-num sortable-th" onclick="${sortFnName}('sdm_jml')">Jumlah (Org)</th>
+                    </tr>
+                `;
+
+                let sumTetap = 0, sumPkwt = 0, sumJml = 0;
+                tbody.innerHTML = rows.map((r, idx) => {
+                    sumTetap += r.sdm_tetap || 0;
+                    sumPkwt += r.sdm_pkwt || 0;
+                    sumJml += r.sdm_jml || 0;
+
+                    return `
+                        <tr>
+                            <td>${idx + 1}</td>
+                            <td class="font-mono text-xs text-slate-600">${r.label_kode}</td>
+                            <td class="font-semibold">${r.label_nama}</td>
+                            <td class="text-num">${fmtInt(r.sdm_tetap)}</td>
+                            <td class="text-num">${fmtInt(r.sdm_pkwt)}</td>
+                            <td class="text-num font-bold">${fmtInt(r.sdm_jml)}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                tfoot.innerHTML = `
+                    <tr>
+                        <td colspan="3">TOTAL</td>
+                        <td class="text-num">${fmtInt(sumTetap)}</td>
+                        <td class="text-num">${fmtInt(sumPkwt)}</td>
+                        <td class="text-num">${fmtInt(sumJml)}</td>
+                    </tr>
+                `;
+            } else if (metric === 'sga') {
+                const hasRkap = rows.some(r => r.sga_rkap !== undefined);
+                thead.innerHTML = `
+                    <tr>
+                        <th>No</th>
+                        <th class="sortable-th" onclick="${sortFnName}('label_kode')">Plant / Kode</th>
+                        <th class="sortable-th" onclick="${sortFnName}('label_nama')">Unit Kebun / Entitas</th>
+                        <th class="text-num sortable-th" onclick="${sortFnName}('sga_pcost')">P. Cost (Rp)</th>
+                        <th class="text-num sortable-th" onclick="${sortFnName}('sga_non_pcost')">Non P. Cost (Rp)</th>
+                        <th class="text-num sortable-th" onclick="${sortFnName}('sga_jml')">Jumlah SGA (Rp)</th>
+                        ${hasRkap ? `
+                            <th class="text-num sortable-th" onclick="${sortFnName}('sga_rkap')">SGA RKAP (Rp)</th>
+                            <th class="text-num sortable-th" onclick="${sortFnName}('sga_pct')">% vs RKAP</th>
+                        ` : ''}
+                    </tr>
+                `;
+
+                let sumPcost = 0, sumNon = 0, sumJml = 0, sumRkap = 0;
+                tbody.innerHTML = rows.map((r, idx) => {
+                    sumPcost += r.sga_pcost || 0;
+                    sumNon += r.sga_non_pcost || 0;
+                    sumJml += r.sga_jml || 0;
+                    sumRkap += r.sga_rkap || 0;
+                    const pct = (r.sga_rkap > 0) ? ((r.sga_jml || 0) / r.sga_rkap) * 100 : 0;
+
+                    return `
+                        <tr>
+                            <td>${idx + 1}</td>
+                            <td class="font-mono text-xs text-slate-600">${r.label_kode}</td>
+                            <td class="font-semibold">${r.label_nama}</td>
+                            <td class="text-num">${fmtDec(r.sga_pcost)}</td>
+                            <td class="text-num">${fmtDec(r.sga_non_pcost)}</td>
+                            <td class="text-num font-bold">${fmtDec(r.sga_jml)}</td>
+                            ${hasRkap ? `
+                                <td class="text-num">${fmtDec(r.sga_rkap)}</td>
+                                <td class="text-num font-bold ${pct > 100 ? 'val-negative' : ''}">${fmtDec(pct)}%</td>
+                            ` : ''}
+                        </tr>
+                    `;
+                }).join('');
+
+                const totalPct = (sumRkap > 0) ? (sumJml / sumRkap) * 100 : 0;
+                tfoot.innerHTML = `
+                    <tr>
+                        <td colspan="3">TOTAL</td>
+                        <td class="text-num">${fmtDec(sumPcost)}</td>
+                        <td class="text-num">${fmtDec(sumNon)}</td>
+                        <td class="text-num">${fmtDec(sumJml)}</td>
+                        ${hasRkap ? `
+                            <td class="text-num">${fmtDec(sumRkap)}</td>
+                            <td class="text-num">${fmtDec(totalPct)}%</td>
+                        ` : ''}
+                    </tr>
+                `;
+            } else if (metric === 'revenue') {
+                thead.innerHTML = `
+                    <tr>
+                        <th>No</th>
+                        <th class="sortable-th" onclick="${sortFnName}('label_kode')">Kode</th>
+                        <th class="sortable-th" onclick="${sortFnName}('label_nama')">Entitas / Regional</th>
+                        <th class="text-num sortable-th" onclick="${sortFnName}('revenue')">Revenue (Rp)</th>
+                    </tr>
+                `;
+
+                let sumRev = 0;
+                tbody.innerHTML = rows.map((r, idx) => {
+                    sumRev += r.revenue || 0;
+                    return `
+                        <tr>
+                            <td>${idx + 1}</td>
+                            <td class="font-mono text-xs text-slate-600">${r.label_kode}</td>
+                            <td class="font-semibold">${r.label_nama}</td>
+                            <td class="text-num font-bold" style="color: #166534;">${fmtDec(r.revenue)}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                tfoot.innerHTML = `
+                    <tr>
+                        <td colspan="3">TOTAL</td>
+                        <td class="text-num">${fmtDec(sumRev)}</td>
+                    </tr>
+                `;
+            }
+        }
+
+        // Inline Chart Drill-Down Panel (Level Kebun/Unit)
+        let drilldownState = {
+            kode: null,
+            metric: 'luas',
+            rows: [],
+            sort: { key: null, dir: 'asc' }
+        };
+
+        function openChartDrilldown(kode, metric) {
+            const group = GROUP_MAP[kode];
+            if (!group) return;
+
+            drilldownState.kode = kode;
+            drilldownState.metric = metric;
+            drilldownState.sort = { key: null, dir: 'asc' };
+            drilldownState.rows = group.units.map(u => ({
+                label_kode: u.plant || '-',
+                label_nama: u.unit_kebun,
+                luas_awal: u.luas_awal,
+                mutasi_palm: u.mutasi_palm,
+                mutasi_sgn: u.mutasi_sgn,
+                mutasi_total: u.mutasi_total,
+                luas_pasca: u.luas_pasca,
+                sdm_tetap: u.sdm_tetap,
+                sdm_pkwt: u.sdm_pkwt,
+                sdm_jml: u.sdm_jml,
+                sga_pcost: u.sga_pcost,
+                sga_non_pcost: u.sga_non_pcost,
+                sga_jml: u.sga_jml,
+            }));
+
+            document.getElementById('drilldownSearchInput').value = '';
+            updateDrilldownHeader();
+            renderDrilldownTable();
+
+            const panel = document.getElementById('chartDrilldownPanel');
+            panel.style.display = 'block';
+            panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function updateDrilldownHeader() {
+            const group = GROUP_MAP[drilldownState.kode];
+            if (!group) return;
+
+            const metricTitles = {
+                luas: 'Rincian Luas Areal (Ha)',
+                sdm: 'Rincian SDM (Org)',
+                sga: 'Rincian SGA (Rp)'
+            };
+
+            document.getElementById('drilldownTitle').innerHTML =
+                `<i class="fas fa-sitemap mr-2" style="color:#166534"></i>${metricTitles[drilldownState.metric]} — ${group.nama}`;
+            document.getElementById('drilldownSubtitle').textContent =
+                `Rincian level kebun / unit pada ${group.nama} (${group.units.length} unit)`;
+
+            document.querySelectorAll('#drilldownMetricTabs button').forEach(btn => {
+                const active = btn.dataset.ddMetric === drilldownState.metric;
+                btn.className = active
+                    ? 'px-3 py-1 rounded-md text-xs font-bold text-white shadow-sm transition'
+                    : 'px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-200 transition';
+                btn.style.backgroundColor = active ? '#166534' : '';
+            });
+
+            const noteEl = document.getElementById('drilldownNote');
+            if (group.note) {
+                document.getElementById('drilldownNoteText').innerHTML = `<strong>Catatan:</strong> ${group.note}`;
+                noteEl.style.display = 'flex';
+            } else {
+                noteEl.style.display = 'none';
+            }
+        }
+
+        function switchDrilldownMetric(metric) {
+            drilldownState.metric = metric;
+            drilldownState.sort = { key: null, dir: 'asc' };
+            updateDrilldownHeader();
+            renderDrilldownTable();
+        }
+
+        function closeDrilldownPanel() {
+            document.getElementById('chartDrilldownPanel').style.display = 'none';
+        }
+
+        function toggleDrilldownSort(key) {
+            if (drilldownState.sort.key === key) {
+                drilldownState.sort.dir = drilldownState.sort.dir === 'asc' ? 'desc' : 'asc';
+            } else {
+                drilldownState.sort.key = key;
+                drilldownState.sort.dir = 'desc';
+            }
+            renderDrilldownTable();
+        }
+
+        function renderDrilldownTable() {
+            const query = document.getElementById('drilldownSearchInput').value.trim().toLowerCase();
+            const rows = filterAndSortRows(drilldownState.rows, query, drilldownState.sort);
+
+            document.getElementById('drilldownRowCount').textContent = `Menampilkan ${rows.length} baris`;
+
+            renderMetricTable(
+                rows,
+                drilldownState.metric,
+                document.getElementById('drilldownTableHead'),
+                document.getElementById('drilldownTableBody'),
+                document.getElementById('drilldownTableFoot'),
+                'toggleDrilldownSort'
+            );
+        }
+
+        // Render Executive Summary Charts
+        document.addEventListener('DOMContentLoaded', () => {
+            const allLabels = ALL_GROUPS.map(g => g.nama.replace('Regional ', 'Reg '));
+
+            // Plugin untuk menampilkan label total di atas setiap bar/stack
+            const barTotalLabelPlugin = {
+                id: 'barTotalLabel',
+                afterDatasetsDraw(chart, args, pluginOptions) {
+                    const { ctx } = chart;
+                    const formatter = pluginOptions?.formatter || ((v) => fmtDec(v));
+                    const stacks = {};
+
+                    chart.data.datasets.forEach((ds, dsIndex) => {
+                        const meta = chart.getDatasetMeta(dsIndex);
+                        if (meta.hidden) return;
+                        const stackKey = ds.stack || '_default';
+
+                        meta.data.forEach((el, dataIndex) => {
+                            const key = `${stackKey}__${dataIndex}`;
+                            if (!stacks[key]) {
+                                stacks[key] = { sum: 0, x: el.x, minY: el.y };
+                            }
+                            const val = Number(ds.data[dataIndex]) || 0;
+                            stacks[key].sum += val;
+                            stacks[key].x = el.x;
+                            if (el.y < stacks[key].minY) {
+                                stacks[key].minY = el.y;
+                            }
+                        });
+                    });
+
+                    ctx.save();
+                    ctx.font = 'bold 10px "Google Sans", Inter, sans-serif';
+                    ctx.fillStyle = '#1e293b';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'bottom';
+
+                    Object.values(stacks).forEach(st => {
+                        if (st.sum <= 0) return;
+                        ctx.fillText(formatter(st.sum), st.x, st.minY - 4);
+                    });
+                    ctx.restore();
+                }
+            };
+
+            const buildChartOptions = (sourceGroups, metric, tooltipAfterBody, labelFormatter) => ({
+                responsive: true,
+                maintainAspectRatio: false,
+                layout: { padding: { top: 24 } },
+                interaction: { mode: 'index', intersect: false },
+                onHover: (event, elements) => {
+                    event.native.target.style.cursor = elements.length ? 'pointer' : 'default';
+                },
+                onClick: (event, elements, chart) => {
+                    const pts = chart.getElementsAtEventForMode(event, 'index', { intersect: false }, true);
+                    if (pts.length > 0) {
+                        const idx = pts[0].index;
+                        const grp = sourceGroups[idx];
+                        if (grp) openChartDrilldown(grp.kode, metric);
+                    }
+                },
+                plugins: {
+                    legend: { position: 'bottom' },
+                    barTotalLabel: { formatter: labelFormatter },
+                    tooltip: {
+                        callbacks: {
+                            afterBody: tooltipAfterBody
+                        }
+                    }
+                },
+                scales: { x: { stacked: true }, y: { stacked: true } }
+            });
+
+            new Chart(document.getElementById('chartSummaryLuas'), {
+                type: 'bar',
+                plugins: [barTotalLabelPlugin],
+                data: {
+                    labels: allLabels,
+                    datasets: [
+                        {
+                            label: 'Pasca (Ha)',
+                            data: ALL_GROUPS.map(g => Number(g.totals.luas_pasca.toFixed(2))),
+                            backgroundColor: '#166534',
+                            borderRadius: 4
+                        },
+                        {
+                            label: 'Mutasi (Ha)',
+                            data: ALL_GROUPS.map(g => Number(g.totals.mutasi_total.toFixed(2))),
+                            backgroundColor: '#f97316',
+                            borderRadius: 4
+                        }
+                    ]
+                },
+                options: buildChartOptions(
+                    ALL_GROUPS,
+                    'luas',
+                    (items) => {
+                        const total = items.reduce((s, it) => s + (Number(it.parsed.y) || 0), 0);
+                        return ['', `Total Luas Awal: ${fmtDec(total)} Ha`];
+                    },
+                    (v) => v >= 1000 ? `${fmtDec(v / 1000)}k` : fmtDec(v)
+                )
+            });
+
+            new Chart(document.getElementById('chartSummarySdm'), {
+                type: 'bar',
+                plugins: [barTotalLabelPlugin],
+                data: {
+                    labels: allLabels,
+                    datasets: [
+                        {
+                            label: 'Tetap',
+                            data: ALL_GROUPS.map(g => g.totals.sdm_tetap),
+                            backgroundColor: '#0d9488',
+                            borderRadius: 4
+                        },
+                        {
+                            label: 'PKWT',
+                            data: ALL_GROUPS.map(g => g.totals.sdm_pkwt),
+                            backgroundColor: '#5eead4',
+                            borderRadius: 4
+                        }
+                    ]
+                },
+                options: buildChartOptions(
+                    ALL_GROUPS,
+                    'sdm',
+                    (items) => {
+                        const total = items.reduce((s, it) => s + (Number(it.parsed.y) || 0), 0);
+                        return ['', `Total SDM: ${fmtInt(total)} Org`];
+                    },
+                    (v) => fmtInt(v)
+                )
+            });
+
+            new Chart(document.getElementById('chartSummarySga'), {
+                type: 'bar',
+                plugins: [barTotalLabelPlugin],
+                data: {
+                    labels: allLabels,
+                    datasets: [
+                        {
+                            label: 'P. Cost (Miliar)',
+                            data: ALL_GROUPS.map(g => Number((g.totals.sga_pcost / 1e9).toFixed(2))),
+                            backgroundColor: '#f97316',
+                            borderRadius: 4,
+                            stack: 'realisasi'
+                        },
+                        {
+                            label: 'Non P. Cost (Miliar)',
+                            data: ALL_GROUPS.map(g => Number((g.totals.sga_non_pcost / 1e9).toFixed(2))),
+                            backgroundColor: '#fdba74',
+                            borderRadius: 4,
+                            stack: 'realisasi'
+                        },
+                        {
+                            label: 'SGA RKAP (Miliar)',
+                            data: ALL_GROUPS.map(g => Number((g.totals.sga_rkap / 1e9).toFixed(2))),
+                            backgroundColor: '#0d9488',
+                            borderRadius: 4,
+                            stack: 'rkap'
+                        }
+                    ]
+                },
+                options: buildChartOptions(
+                    ALL_GROUPS,
+                    'sga',
+                    (items) => {
+                        const realisasi = items
+                            .filter(it => it.dataset.stack === 'realisasi')
+                            .reduce((s, it) => s + (Number(it.parsed.y) || 0), 0);
+                        const rkapItem = items.find(it => it.dataset.stack === 'rkap');
+                        const rkap = rkapItem ? (Number(rkapItem.parsed.y) || 0) : 0;
+                        const pct = rkap > 0 ? (realisasi / rkap) * 100 : 0;
+                        return [
+                            '',
+                            `Total Realisasi SGA: ${fmtDec(realisasi)} M`,
+                            `% Realisasi vs RKAP: ${fmtDec(pct)}%`
+                        ];
+                    },
+                    (v) => `${Math.round(v)}M`
+                )
+            });
+
+            new Chart(document.getElementById('chartSummaryRevenue'), {
+                type: 'bar',
+                plugins: [barTotalLabelPlugin],
+                data: {
+                    labels: allLabels,
+                    datasets: [
+                        {
+                            label: 'Revenue (Miliar Rp)',
+                            data: ALL_GROUPS.map(g => Number((g.totals.revenue / 1e9).toFixed(2))),
+                            backgroundColor: '#166534',
+                            borderRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 24 } },
+                    interaction: { mode: 'index', intersect: false },
+                    onHover: (event, elements) => {
+                        event.native.target.style.cursor = elements.length ? 'pointer' : 'default';
+                    },
+                    onClick: () => openSummaryModal('revenue'),
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        barTotalLabel: { formatter: (v) => `${fmtDec(v)}M` },
+                        tooltip: {
+                            callbacks: {
+                                afterBody: (items) => {
+                                    const idx = items[0]?.dataIndex;
+                                    const grp = idx !== undefined ? ALL_GROUPS[idx] : null;
+                                    return grp ? ['', `Total Revenue: Rp ${fmtDec(grp.totals.revenue)}`] : [];
+                                }
+                            }
+                        }
+                    },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        });
+    </script>
+@endsection
+
