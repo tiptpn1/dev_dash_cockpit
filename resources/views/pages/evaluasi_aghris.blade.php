@@ -217,6 +217,13 @@
             height: 400px;
             width: 100%;
             margin-top: 10px;
+            background-color: #ffffff !important;
+            border-radius: 8px;
+        }
+
+        .chart-container canvas {
+            background-color: #ffffff !important;
+            border-radius: 8px;
         }
 
         .breakdown-container {
@@ -417,6 +424,10 @@
                     <div class="table-title">
                         <i class="fas fa-chart-bar"></i> <span>Jumlah Karyawan Aktif per Regional</span>
                     </div>
+                    <button class="btn-filter" onclick="exportMainChartExcel()"
+                        style="background-color: #10b981; border-color: #059669; font-size: 11px; height: 30px; padding: 0 12px;">
+                        <i class="fas fa-file-excel" style="margin-right: 4px;"></i> Export Excel
+                    </button>
                 </div>
 
                 <div style="padding: 20px;">
@@ -539,7 +550,18 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
     <script>
-        Chart.register(ChartDataLabels);
+        const whiteCanvasBgPlugin = {
+            id: 'whiteCanvasBg',
+            beforeDraw(chart) {
+                const { ctx, width, height } = chart;
+                ctx.save();
+                ctx.globalCompositeOperation = 'destination-over';
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, width, height);
+                ctx.restore();
+            }
+        };
+        Chart.register(ChartDataLabels, whiteCanvasBgPlugin);
 
         let mainChartInstance = null;
         let breakdownChartInstance = null;
@@ -987,6 +1009,56 @@
         });
 
         // === Fungsi Export ===
+        function exportMainChartExcel() {
+            if (!rawChartData || !rawChartData.length) {
+                alert('Data chart belum tersedia.');
+                return;
+            }
+            const periode = document.getElementById('periodeFilter').value || 'periode';
+            const data = rawChartData.map((item, idx) => ({
+                "NO": idx + 1,
+                "REGIONAL": item.regional,
+                "TOTAL KARYAWAN": item.active,
+                "KARYAWAN HADIR": item.attended,
+                "PERSENTASE KARYAWAN (%)": item.percentage + "%",
+                "TOTAL HARI KERJA": item.total_hari_kerja,
+                "TOTAL HARI HADIR": item.total_hari_hadir,
+                "PERSENTASE HARI (%)": item.percentage_hari + "%"
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(data);
+            const headerStyle = {
+                font: { bold: true, color: { rgb: "FF166534" } },
+                fill: { fgColor: { rgb: "FFF0FDF4" } },
+                border: { bottom: { style: "thin", color: { rgb: "FFBBF7D0" } } },
+                alignment: { horizontal: "center", vertical: "center" }
+            };
+            const rowStyle = {
+                font: { color: { rgb: "FF475569" } },
+                border: { bottom: { style: "thin", color: { rgb: "FFF1F5F9" } } }
+            };
+
+            const range = XLSX.utils.decode_range(ws['!ref']);
+            for (let C = range.s.c; C <= range.e.c; ++C) {
+                const headAddr = XLSX.utils.encode_cell({ c: C, r: 0 });
+                if (ws[headAddr]) ws[headAddr].s = headerStyle;
+                for (let R = 1; R <= range.e.r; ++R) {
+                    const cellAddr = XLSX.utils.encode_cell({ c: C, r: R });
+                    if (ws[cellAddr]) {
+                        ws[cellAddr].s = (C === 0 || C >= 2)
+                            ? { ...rowStyle, alignment: { horizontal: "center" } }
+                            : rowStyle;
+                    }
+                }
+            }
+
+            ws['!cols'] = [{ wch: 5 }, { wch: 25 }, { wch: 18 }, { wch: 18 }, { wch: 24 }, { wch: 18 }, { wch: 18 }, { wch: 22 }];
+
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Rekap Regional");
+            XLSX.writeFile(wb, `Evaluasi_Absensi_AGHRIS_${periode}.xlsx`);
+        }
+
         function exportBreakdownExcel() {
             if (!currentRegionalData) return;
             const data = currentRegionalData.breakdown.map((item, idx) => ({

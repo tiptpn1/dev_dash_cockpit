@@ -289,15 +289,30 @@
             margin-top: 4px;
         }
 
-        /* Current Weather Panel (senada dengan dashboard Tapora) */
+        /* Current Weather Panel (Blok Hijau) & Periode Terpilih (Blok Teal) */
         .tp-current-card {
             background: #ffffff;
             border-radius: 14px;
-            border: 1px solid #d1fae5;
+            border: 1px solid #bbf7d0;
             border-left: 4px solid #166534;
             padding: 18px 22px;
-            margin-bottom: 22px;
+            margin-bottom: 20px;
             box-shadow: 0 2px 6px rgba(22, 101, 52, 0.06);
+        }
+
+        .tp-period-card {
+            background: #ffffff;
+            border-radius: 14px;
+            border: 1px solid #99f6e4;
+            border-left: 4px solid #0d9488;
+            padding: 18px 22px;
+            margin-bottom: 22px;
+            box-shadow: 0 2px 6px rgba(13, 148, 136, 0.07);
+        }
+
+        .tp-period-card .tp-cw-tile {
+            background: #f0fdfa;
+            border-color: #ccfbf1;
         }
 
         .tp-current-header {
@@ -568,6 +583,14 @@
                 </div>
             </div>
 
+            <!-- Nama Kebun (di bawah form filter, rata tengah) -->
+            <div id="selectedKebunBanner" class="mb-5 px-4 py-2.5 rounded-lg flex items-center justify-center text-center" style="background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534;">
+                <div class="flex items-center justify-center gap-2 font-bold" style="font-size: 1.1rem;">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <span id="selectedKebunName">-</span>
+                </div>
+            </div>
+
             <!-- Current Weather Section -->
             <div class="tp-current-card">
                 <div class="tp-current-header">
@@ -619,54 +642,54 @@
                 </div>
             </div>
 
-            <!-- 4 KPI Cards (Ringkasan History Periode Terpilih) -->
-            <div class="tp-kpi-grid">
-                <div class="tp-kpi-card">
-                    <div class="tp-kpi-top">
-                        <div class="tp-kpi-icon" style="background: #dcfce7; color: #166534;"><i class="fas fa-cloud-rain"></i></div>
-                        <div>
-                            <div class="tp-kpi-label">Total Curah Hujan</div>
-                            <div class="text-xs text-gray-400">Periode Terpilih</div>
-                        </div>
+            <!-- Ringkasan Periode Terpilih (7 Card dengan urutan & tata letak konsisten, blok warna Teal) -->
+            <div class="tp-period-card">
+                <div class="tp-current-header">
+                    <div class="font-bold text-base" style="color: #0f766e;">
+                        <i class="fas fa-calendar-alt mr-2"></i>Ringkasan Periode Terpilih
+                        <span class="text-xs font-normal text-gray-500 ml-2">(Rata-rata Harian &amp; Total Curah Hujan)</span>
                     </div>
-                    <div class="tp-kpi-value" id="kpiRain">0,0 mm</div>
-                    <div class="tp-kpi-sub" id="kpiRainSub">0 hari hujan tercatat</div>
+                    <div class="text-xs font-semibold" style="color: #0f766e;" id="kpiPeriodRange">-</div>
                 </div>
-
-                <div class="tp-kpi-card">
-                    <div class="tp-kpi-top">
-                        <div class="tp-kpi-icon" style="background: #ffedd5; color: #f97316;"><i class="fas fa-temperature-high"></i></div>
-                        <div>
-                            <div class="tp-kpi-label">Suhu &amp; Kelembaban</div>
-                            <div class="text-xs text-gray-400">Rata-rata Harian</div>
+                <div class="tp-current-grid">
+                    <div class="tp-current-metrics">
+                        <div class="tp-cw-tile">
+                            <i class="fas fa-thermometer-half" style="color: #f97316;"></i>
+                            <div class="tp-cw-val" id="kpiTemp">0,00 &deg;C</div>
+                            <div class="tp-cw-lbl">Avg Temperature</div>
+                        </div>
+                        <div class="tp-cw-tile">
+                            <i class="fas fa-tint" style="color: #0d9488;"></i>
+                            <div class="tp-cw-val" id="kpiHum">0,00%</div>
+                            <div class="tp-cw-lbl">Avg Humidity</div>
+                        </div>
+                        <div class="tp-cw-tile">
+                            <i class="fas fa-tachometer-alt" style="color: #166534;"></i>
+                            <div class="tp-cw-val" id="kpiPress">0,0 hPa</div>
+                            <div class="tp-cw-lbl">Avg Pressure</div>
+                        </div>
+                        <div class="tp-cw-tile">
+                            <i class="far fa-compass" style="color: #0d9488;"></i>
+                            <div class="tp-cw-val" id="kpiWindDir">-</div>
+                            <div class="tp-cw-lbl">Dominant Wind Dir</div>
+                        </div>
+                        <div class="tp-cw-tile">
+                            <i class="fas fa-wind" style="color: #166534;"></i>
+                            <div class="tp-cw-val" id="kpiWindSpeed">0,00 m/s</div>
+                            <div class="tp-cw-lbl">Avg Wind Speed</div>
+                        </div>
+                        <div class="tp-cw-tile">
+                            <i class="fas fa-battery-three-quarters" style="color: #166534;"></i>
+                            <div class="tp-cw-val" id="kpiBatt">0,0%</div>
+                            <div class="tp-cw-lbl" id="kpiBattSub">Avg Battery (0,00 V)</div>
                         </div>
                     </div>
-                    <div class="tp-kpi-value" id="kpiTemp">0,00 &deg;C</div>
-                    <div class="tp-kpi-sub" id="kpiHumSub">Kelembaban rata-rata: 0,00%</div>
-                </div>
-
-                <div class="tp-kpi-card">
-                    <div class="tp-kpi-top">
-                        <div class="tp-kpi-icon" style="background: #ccfbf1; color: #0d9488;"><i class="fas fa-wind"></i></div>
-                        <div>
-                            <div class="tp-kpi-label">Angin &amp; Tekanan</div>
-                            <div class="text-xs text-gray-400">Rata-rata Harian</div>
-                        </div>
+                    <div class="tp-cw-rain-box" style="background: #f0fdfa; border-color: #99f6e4;">
+                        <i class="fas fa-cloud-rain text-4xl mb-1" style="color: #0d9488;"></i>
+                        <div class="text-lg font-extrabold text-slate-900">Total Rain</div>
+                        <div class="text-xl font-extrabold" id="kpiRain" style="color: #0f766e;">0,0 mm</div>
+                        <div class="text-xs text-gray-600 mt-1" id="kpiRainSub">0 hari hujan tercatat</div>
                     </div>
-                    <div class="tp-kpi-value" id="kpiWind">0,00 m/s</div>
-                    <div class="tp-kpi-sub" id="kpiPressSub">Tekanan rata-rata: 0,0 hPa</div>
-                </div>
-
-                <div class="tp-kpi-card">
-                    <div class="tp-kpi-top">
-                        <div class="tp-kpi-icon" style="background: #dcfce7; color: #166534;"><i class="fas fa-battery-three-quarters"></i></div>
-                        <div>
-                            <div class="tp-kpi-label">Baterai Stasiun</div>
-                            <div class="text-xs text-gray-400">SOC &amp; Tegangan</div>
-                        </div>
-                    </div>
-                    <div class="tp-kpi-value" id="kpiBatt">0,0%</div>
-                    <div class="tp-kpi-sub" id="kpiBattSub">Tegangan rata-rata: 0,00 V</div>
                 </div>
             </div>
 
@@ -828,6 +851,22 @@
             }
         }
 
+        const KEBUN_NAME_MAP = {
+            '1': 'Pancursari Kalibakar',
+            '2': 'Wonosari'
+        };
+
+        function getKebunName(id, dev) {
+            return KEBUN_NAME_MAP[String(id)] || dev?.name || dev?.device_name || ('Device #' + id);
+        }
+
+        function updateSelectedKebunBanner() {
+            const deviceId = String(document.getElementById('deviceSelect').value || '1');
+            const dev = DEVICE_MAP[deviceId] || {};
+            const kebunName = getKebunName(deviceId, dev);
+            document.getElementById('selectedKebunName').textContent = kebunName;
+        }
+
         async function loadDevices() {
             const select = document.getElementById('deviceSelect');
             try {
@@ -837,16 +876,22 @@
                     DEVICE_MAP = {};
                     select.innerHTML = json.data.map(d => {
                         DEVICE_MAP[String(d.id)] = d;
-                        const label = d.name || d.device_name || ('Device #' + d.id);
-                        const loc = d.location ? ` (${d.location})` : '';
-                        return `<option value="${d.id}">${label}${loc}</option>`;
+                        const kebun = getKebunName(d.id, d);
+                        return `<option value="${d.id}">Device #${d.id} — ${kebun}</option>`;
                     }).join('');
                 } else {
-                    select.innerHTML = '<option value="1">Device #1</option>';
+                    select.innerHTML = `
+                        <option value="1">Device #1 — Pancursari Kalibakar</option>
+                        <option value="2">Device #2 — Wonosari</option>
+                    `;
                 }
             } catch (e) {
-                select.innerHTML = '<option value="1">Device #1</option>';
+                select.innerHTML = `
+                    <option value="1">Device #1 — Pancursari Kalibakar</option>
+                    <option value="2">Device #2 — Wonosari</option>
+                `;
             }
+            updateSelectedKebunBanner();
         }
 
         function updateCurrentWeatherFromDeviceAndRows(dailyRows) {
@@ -865,7 +910,7 @@
             const rain = cw?.rainfall ?? cw?.total_rainfall ?? dev.total_rainfall ?? fallbackRow.total_rainfall ?? 0;
             const rainStatus = cw?.rain_status ?? (Number(rain) > 0 ? (fallbackRow.rain_category || 'Rainfall Detected') : 'No Rainfall Detected');
 
-            document.getElementById('cwStationName').textContent = dev.name ? `— ${dev.name}` : '';
+            document.getElementById('cwStationName').textContent = `— ${getKebunName(deviceId, dev)}`;
             document.getElementById('cwUpdatedAt').textContent = cw?.updated_at
                 ? `Update: ${cw.updated_at}`
                 : (fallbackRow.obs_date ? `Data terakhir: ${fallbackRow.obs_date}` : 'Hari pengamatan berjalan');
@@ -1007,15 +1052,20 @@
         }
 
         function updateKpis(rows) {
+            const startD = document.getElementById('startDate').value;
+            const endD = document.getElementById('endDate').value;
+            document.getElementById('kpiPeriodRange').textContent = `${startD} s.d. ${endD} (${rows.length} hari)`;
+
             if (!rows.length) {
-                document.getElementById('kpiRain').textContent = '0,0 mm';
-                document.getElementById('kpiRainSub').textContent = '0 hari hujan';
                 document.getElementById('kpiTemp').innerHTML = '0,00 &deg;C';
-                document.getElementById('kpiHumSub').textContent = 'Kelembaban rata-rata: 0,00%';
-                document.getElementById('kpiWind').textContent = '0,00 m/s';
-                document.getElementById('kpiPressSub').textContent = 'Tekanan rata-rata: 0,0 hPa';
+                document.getElementById('kpiHum').textContent = '0,00%';
+                document.getElementById('kpiPress').textContent = '0,0 hPa';
+                document.getElementById('kpiWindDir').textContent = '-';
+                document.getElementById('kpiWindSpeed').textContent = '0,00 m/s';
                 document.getElementById('kpiBatt').textContent = '0,0%';
-                document.getElementById('kpiBattSub').textContent = 'Tegangan rata-rata: 0,00 V';
+                document.getElementById('kpiBattSub').textContent = 'Avg Battery (0,00 V)';
+                document.getElementById('kpiRain').textContent = '0,0 mm';
+                document.getElementById('kpiRainSub').textContent = '0 hari hujan tercatat';
                 return;
             }
 
@@ -1028,15 +1078,26 @@
             const avgPress = rows.reduce((s, r) => s + (Number(r.avg_pressure) || 0), 0) / n;
             const avgSoc = rows.reduce((s, r) => s + (Number(r.avg_battery_soc) || 0), 0) / n;
             const avgVolt = rows.reduce((s, r) => s + (Number(r.avg_batt_voltage) || 0), 0) / n;
+            const avgDeg = rows.reduce((s, r) => s + (Number(r.avg_wind_direction) || 0), 0) / n;
 
+            // Hitung arah angin dominan berdasarkan wind_direction_code terbanyak
+            const dirCounts = {};
+            rows.forEach(r => {
+                if (r.wind_direction_code) {
+                    dirCounts[r.wind_direction_code] = (dirCounts[r.wind_direction_code] || 0) + 1;
+                }
+            });
+            const dominantCode = Object.keys(dirCounts).sort((a, b) => dirCounts[b] - dirCounts[a])[0] || '';
+
+            document.getElementById('kpiTemp').innerHTML = `${fmtNum(avgTemp, 2)} &deg;C`;
+            document.getElementById('kpiHum').textContent = `${fmtNum(avgHum, 2)}%`;
+            document.getElementById('kpiPress').textContent = `${fmtNum(avgPress, 1)} hPa`;
+            document.getElementById('kpiWindDir').textContent = `${dominantCode ? dominantCode + ' ' : ''}${fmtNum(avgDeg, 1)}°`;
+            document.getElementById('kpiWindSpeed').textContent = `${fmtNum(avgWind, 2)} m/s`;
+            document.getElementById('kpiBatt').textContent = `${fmtNum(avgSoc, 1)}%`;
+            document.getElementById('kpiBattSub').textContent = `Avg Battery (${fmtNum(avgVolt, 2)} V)`;
             document.getElementById('kpiRain').textContent = `${fmtNum(totalRain, 1)} mm`;
             document.getElementById('kpiRainSub').textContent = `${rainyDays} dari ${n} hari hujan`;
-            document.getElementById('kpiTemp').innerHTML = `${fmtNum(avgTemp, 2)} &deg;C`;
-            document.getElementById('kpiHumSub').textContent = `Kelembaban rata-rata: ${fmtNum(avgHum, 2)}%`;
-            document.getElementById('kpiWind').textContent = `${fmtNum(avgWind, 2)} m/s`;
-            document.getElementById('kpiPressSub').textContent = `Tekanan rata-rata: ${fmtNum(avgPress, 1)} hPa`;
-            document.getElementById('kpiBatt').textContent = `${fmtNum(avgSoc, 1)}%`;
-            document.getElementById('kpiBattSub').textContent = `Tegangan rata-rata: ${fmtNum(avgVolt, 2)} V`;
         }
 
         function updateCharts(chronologicalRows) {
@@ -1102,6 +1163,7 @@
             await Promise.all([loadDailyWeather(), loadHourlyWeather()]);
 
             document.getElementById('deviceSelect').addEventListener('change', () => {
+                updateSelectedKebunBanner();
                 loadDailyWeather();
                 loadHourlyWeather();
             });
