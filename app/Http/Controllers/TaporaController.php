@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -19,11 +20,19 @@ class TaporaController extends Controller
         return view('pages.tapora', [
             'hasToken' => $hasToken,
             'baseUrl' => $this->getBaseUrl(),
+            'canManageToken' => $this->canManageToken(),
         ]);
     }
 
     public function saveToken(Request $request)
     {
+        if (!$this->canManageToken()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Hanya admin/superadmin yang dapat memperbarui token API Tapora.',
+            ], 403);
+        }
+
         $request->validate([
             'access_token' => 'required|string|min:10',
         ]);
@@ -161,6 +170,20 @@ class TaporaController extends Controller
             'is_demo' => false,
             'data' => is_array($records) ? $records : [],
         ]);
+    }
+
+    private function canManageToken(): bool
+    {
+        $user = Auth::guard('custom')->user() ?? auth()->user();
+        if (!$user) {
+            return false;
+        }
+
+        $username = strtolower((string) ($user->username ?? ''));
+        $role = strtolower((string) ($user->role ?? ''));
+
+        return in_array($username, ['superadmin', 'admin'], true)
+            || in_array($role, ['superadmin', 'admin'], true);
     }
 
     private function getBaseUrl(): string

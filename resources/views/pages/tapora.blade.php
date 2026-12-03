@@ -534,8 +534,8 @@
         </header>
 
         <main class="tp-content">
-            <!-- Status Banner -->
-            <div id="statusBanner" class="tp-status-banner {{ $hasToken ? 'live' : 'demo' }}">
+            <!-- Status Banner (hanya tampil default untuk admin/superadmin, atau saat error) -->
+            <div id="statusBanner" class="tp-status-banner {{ $hasToken ? 'live' : 'demo' }}" style="{{ $canManageToken ? '' : 'display: none;' }}">
                 <div class="flex items-center gap-2.5">
                     <i class="fas {{ $hasToken ? 'fa-check-circle' : 'fa-info-circle' }} text-base"></i>
                     <span id="statusBannerText">
@@ -546,10 +546,12 @@
                         @endif
                     </span>
                 </div>
-                <button type="button" class="tp-btn-outline" onclick="openTokenModal()">
-                    <i class="fas fa-key"></i>
-                    <span>{{ $hasToken ? 'Update Token API' : 'Atur Token API' }}</span>
-                </button>
+                @if ($canManageToken)
+                    <button type="button" class="tp-btn-outline" onclick="openTokenModal()">
+                        <i class="fas fa-key"></i>
+                        <span>{{ $hasToken ? 'Update Token API' : 'Atur Token API' }}</span>
+                    </button>
+                @endif
             </div>
 
             <!-- Filter Card -->
@@ -727,7 +729,13 @@
                     <div class="font-bold text-base" style="color: #166534;">
                         <i class="fas fa-table mr-2"></i>Tabel Data Cuaca Harian
                     </div>
-                    <div id="tableRowCount" class="text-xs font-semibold text-gray-500">0 baris data</div>
+                    <div class="flex items-center gap-3">
+                        <div id="tableRowCount" class="text-xs font-semibold text-gray-500">0 baris data</div>
+                        <button type="button" onclick="exportTaporaExcel()" class="tp-btn-primary" style="padding: 6px 14px; font-size: 0.78rem;">
+                            <i class="fas fa-file-excel"></i>
+                            <span>Export Excel</span>
+                        </button>
+                    </div>
                 </div>
                 <div class="tp-table-wrap">
                     <table class="tp-table">
@@ -756,40 +764,44 @@
         </main>
     </div>
 
-    <!-- Modal Pengaturan Token API -->
-    <div id="tokenModalBackdrop" class="tp-modal-backdrop" onclick="if(event.target === this) closeTokenModal()">
-        <div class="tp-modal">
-            <div class="flex items-center justify-between mb-3">
-                <h3 class="text-base font-bold m-0" style="color: #166534;">
-                    <i class="fas fa-key mr-2"></i>Pengaturan Access Token Tapora API
-                </h3>
-                <button type="button" onclick="closeTokenModal()" class="text-gray-400 hover:text-red-500 bg-transparent border-0 cursor-pointer text-lg">
-                    <i class="fas fa-times"></i>
-                </button>
-            </div>
-            <p class="text-xs text-gray-600 mb-3 leading-relaxed">
-                Tempelkan <code>access_token</code> yang dibuat oleh admin Tapora melalui endpoint <code>POST /token</code>. Token akan disimpan di server (bukan di browser) dan otomatis diperbarui lewat <code>POST /refresh</code> saat kedaluwarsa.
-            </p>
-            <textarea id="tokenInput" rows="4" class="tp-input w-full font-mono text-xs mb-3" placeholder="eyJ0eXAiOiJKV1QiLCJhbGciOi..."></textarea>
-            <div id="tokenError" class="text-xs text-red-600 mb-2" style="display: none;"></div>
-            <div class="flex justify-end gap-2">
-                <button type="button" class="tp-btn-outline" onclick="closeTokenModal()">Batal</button>
-                <button type="button" class="tp-btn-primary" onclick="saveTaporaToken()">
-                    <i class="fas fa-save"></i> Simpan Token
-                </button>
+    @if ($canManageToken)
+        <!-- Modal Pengaturan Token API -->
+        <div id="tokenModalBackdrop" class="tp-modal-backdrop" onclick="if(event.target === this) closeTokenModal()">
+            <div class="tp-modal">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-base font-bold m-0" style="color: #166534;">
+                        <i class="fas fa-key mr-2"></i>Pengaturan Access Token Tapora API
+                    </h3>
+                    <button type="button" onclick="closeTokenModal()" class="text-gray-400 hover:text-red-500 bg-transparent border-0 cursor-pointer text-lg">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <p class="text-xs text-gray-600 mb-3 leading-relaxed">
+                    Tempelkan <code>access_token</code> yang dibuat oleh admin Tapora melalui endpoint <code>POST /token</code>. Token akan disimpan di server (bukan di browser) dan otomatis diperbarui lewat <code>POST /refresh</code> saat kedaluwarsa.
+                </p>
+                <textarea id="tokenInput" rows="4" class="tp-input w-full font-mono text-xs mb-3" placeholder="eyJ0eXAiOiJKV1QiLCJhbGciOi..."></textarea>
+                <div id="tokenError" class="text-xs text-red-600 mb-2" style="display: none;"></div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" class="tp-btn-outline" onclick="closeTokenModal()">Batal</button>
+                    <button type="button" class="tp-btn-primary" onclick="saveTaporaToken()">
+                        <i class="fas fa-save"></i> Simpan Token
+                    </button>
+                </div>
             </div>
         </div>
-    </div>
+    @endif
 @endsection
 
 @section('scripts')
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
     <script>
         let rainfallChart = null;
         let tempHumChart = null;
         let hourlyRainChart = null;
         let DEVICE_MAP = {};
         let HOURLY_ROWS = [];
+        let CURRENT_DAILY_ROWS = [];
 
         function fmtNum(val, dec = 2) {
             if (val === null || val === undefined || isNaN(val)) return '-';
@@ -1015,10 +1027,12 @@
         function showErrorBanner(msg) {
             const banner = document.getElementById('statusBanner');
             banner.className = 'tp-status-banner error';
+            banner.style.display = 'flex';
             document.getElementById('statusBannerText').innerHTML = `<strong>Perhatian:</strong> ${msg}`;
         }
 
         function renderWeatherData(rows) {
+            CURRENT_DAILY_ROWS = rows || [];
             document.getElementById('tableRowCount').textContent = `${rows.length} baris data`;
             const tbody = document.getElementById('weatherTableBody');
 
@@ -1049,6 +1063,67 @@
             updateKpis(rows);
             updateCharts([...rows].reverse());
             updateCurrentWeatherFromDeviceAndRows(rows);
+        }
+
+        function exportTaporaExcel() {
+            if (!CURRENT_DAILY_ROWS || !CURRENT_DAILY_ROWS.length) {
+                alert('Tidak ada data cuaca untuk diexport.');
+                return;
+            }
+
+            const deviceId = String(document.getElementById('deviceSelect').value || '1');
+            const kebunName = getKebunName(deviceId, DEVICE_MAP[deviceId] || {});
+            const startD = document.getElementById('startDate').value || '';
+            const endD = document.getElementById('endDate').value || '';
+
+            const data = CURRENT_DAILY_ROWS.map((r, i) => ({
+                "NO": i + 1,
+                "TANGGAL": r.obs_date || '-',
+                "HARI": r.day_name || '-',
+                "CURAH HUJAN (mm)": r.total_rainfall ?? 0,
+                "KATEGORI HUJAN": r.rain_category || 'No data',
+                "SUHU (°C)": r.avg_temp ?? null,
+                "KELEMBABAN (%)": r.avg_humidity ?? null,
+                "TEKANAN (hPa)": r.avg_pressure ?? null,
+                "KEC. ANGIN (m/s)": r.avg_wind_speed ?? null,
+                "ARAH ANGIN": r.wind_direction_code ? `${r.wind_direction_code} (${r.wind_direction_label || '-'})` : '-',
+                "TEGANGAN AVG (V)": r.avg_batt_voltage ?? null,
+                "TEGANGAN MIN (V)": r.min_batt_voltage ?? null,
+                "SOC BATERAI AVG (%)": r.avg_battery_soc ?? null,
+                "SOC BATERAI MIN (%)": r.min_battery_soc ?? null
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(data);
+            const headerStyle = {
+                font: { bold: true, color: { rgb: "FFFFFFFF" } },
+                fill: { fgColor: { rgb: "FF166534" } },
+                alignment: { horizontal: "center", vertical: "center" }
+            };
+            const rowStyle = {
+                font: { color: { rgb: "FF1E293B" } },
+                border: { bottom: { style: "thin", color: { rgb: "FFE2E8F0" } } }
+            };
+
+            const range = XLSX.utils.decode_range(ws['!ref']);
+            for (let C = range.s.c; C <= range.e.c; ++C) {
+                const headAddr = XLSX.utils.encode_cell({ c: C, r: 0 });
+                if (ws[headAddr]) ws[headAddr].s = headerStyle;
+                for (let R = 1; R <= range.e.r; ++R) {
+                    const cellAddr = XLSX.utils.encode_cell({ c: C, r: R });
+                    if (ws[cellAddr]) ws[cellAddr].s = rowStyle;
+                }
+            }
+
+            ws['!cols'] = [
+                { wch: 5 }, { wch: 13 }, { wch: 12 }, { wch: 18 }, { wch: 16 },
+                { wch: 12 }, { wch: 15 }, { wch: 15 }, { wch: 16 }, { wch: 24 },
+                { wch: 16 }, { wch: 16 }, { wch: 18 }, { wch: 18 }
+            ];
+
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Cuaca Harian");
+            const safeKebun = kebunName.replace(/[^a-zA-Z0-9_-]+/g, '_');
+            XLSX.writeFile(wb, `Tapora_Cuaca_${safeKebun}_${startD}_sd_${endD}.xlsx`);
         }
 
         function updateKpis(rows) {
