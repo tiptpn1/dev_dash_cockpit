@@ -10,6 +10,7 @@ use App\Http\Controllers\BigQueryController;
 use App\Http\Controllers\SkyviewController;
 use App\Http\Controllers\ProfilRegionalController;
 use App\Http\Controllers\TaporaController;
+use App\Http\Controllers\BpaController;
 use App\Http\Controllers\Management\UserManagementController;
 use App\Http\Controllers\Management\FeatureManagementController;
 use App\Http\Controllers\Management\UserFeatureAccessController;
@@ -191,6 +192,9 @@ Route::middleware('auth:custom')->group(function () {
     Route::get('/api/tapora/devices', [TaporaController::class, 'devices'])->name('tapora.devices');
     Route::get('/api/tapora/weather/daily', [TaporaController::class, 'dailyWeather'])->name('tapora.weather.daily');
     Route::get('/api/tapora/weather/hourly', [TaporaController::class, 'hourlyWeather'])->name('tapora.weather.hourly');
+
+    // BPA Dashboard
+    Route::get('/bpa', [BpaController::class, 'index'])->name('bpa');
 
     // Skyview Table (CRUD)
     Route::get('/skyview-table', [SkyviewController::class, 'index'])->name('skyview_table');

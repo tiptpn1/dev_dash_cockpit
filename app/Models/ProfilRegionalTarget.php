@@ -14,12 +14,14 @@ class ProfilRegionalTarget extends Model
         'urutan_regional',
         'revenue',
         'sga_rkap',
+        'laba_rugi',
     ];
 
     protected $casts = [
         'urutan_regional' => 'integer',
         'revenue' => 'float',
         'sga_rkap' => 'float',
+        'laba_rugi' => 'float',
     ];
 }
 

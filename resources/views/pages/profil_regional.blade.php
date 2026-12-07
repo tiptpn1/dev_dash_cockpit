@@ -357,25 +357,40 @@
 
         .pr-table {
             width: 100%;
-            border-collapse: collapse;
+            border-collapse: separate;
+            border-spacing: 0;
             font-size: 0.83rem;
         }
 
-        .pr-table th {
+        .pr-table thead {
             position: sticky;
             top: 0;
             z-index: 10;
+        }
+
+        .pr-table th {
             background: #166534;
             color: #ffffff;
             font-weight: 700;
             text-transform: uppercase;
+            text-align: center !important;
             font-size: 0.72rem;
             letter-spacing: 0.04em;
-            padding: 11px 12px;
-            border-bottom: 2px solid #14532d;
-            border-right: 1px solid rgba(255, 255, 255, 0.18);
-            box-shadow: inset 0 -2px 0 #14532d;
+            padding: 10px 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+            border-right: 1px solid rgba(255, 255, 255, 0.22);
             white-space: nowrap;
+        }
+
+        .pr-table thead tr.group-row th {
+            background: #14532d;
+            text-align: center;
+            padding: 8px 10px;
+            font-size: 0.73rem;
+        }
+
+        .pr-table thead tr:last-child th {
+            border-bottom: 2px solid #14532d;
         }
 
         .pr-table th:nth-child(even) {
@@ -388,7 +403,7 @@
         }
 
         .pr-table th:last-child {
-            border-right: none;
+            border-right: 1px solid #14532d;
         }
 
         .pr-table td {
@@ -596,8 +611,28 @@
         <main class="pr-content">
             <!-- TAB 1: EXECUTIVE SUMMARY -->
             <section id="tab-panel-SUMMARY" class="pr-tab-panel">
-                <!-- 4 Summary Cards -->
-                <div class="pr-cards-grid-4">
+                <!-- Sub-tab Switcher: Data Tabular vs Visualisasi Chart -->
+                <div class="flex items-center justify-between flex-wrap gap-3 mb-5">
+                    <div class="inline-flex rounded-xl p-1 gap-1" style="background: #dcfce7; border: 1px solid #bbf7d0;">
+                        <button type="button" id="btnExecTabular" onclick="switchExecSubTab('tabular')"
+                            class="px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2"
+                            style="background: #166534; color: #ffffff; border: none; cursor: pointer;">
+                            <i class="fas fa-table"></i>
+                            <span>Data Tabular</span>
+                        </button>
+                        <button type="button" id="btnExecChart" onclick="switchExecSubTab('chart')"
+                            class="px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2"
+                            style="background: transparent; color: #166534; border: none; cursor: pointer;">
+                            <i class="fas fa-chart-bar"></i>
+                            <span>Visualisasi Chart</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SUB-HALAMAN 1: DATA TABULAR (4 Cards + Tabel Rekap per Regional) -->
+                <div id="execSubTabular">
+                    <!-- 4 Summary Cards -->
+                    <div class="pr-cards-grid-4">
                     <!-- Card Luas Areal -->
                     <div class="pr-metric-card card-luas" onclick="openSummaryModal('luas')">
                         <div>
@@ -752,9 +787,114 @@
                         </div>
                     </div>
                 </div>
+                <!-- END SUB-HALAMAN 1: DATA TABULAR (lanjut tabel rekap di bawah) -->
 
-                <!-- 4 Charts (2x2 Grid) -->
-                <div class="pr-charts-grid">
+                <!-- Summary Table -->
+                <div class="pr-section-card">
+                    <div class="pr-section-title">
+                        <span style="color: #166534;"><i class="fas fa-table mr-2"></i>Rekapitulasi Profil Seluruh Regional &amp; Head Office</span>
+                        <span class="text-xs font-normal text-gray-500">Klik baris regional untuk melihat rincian per kebun (kolom lengkap)</span>
+                    </div>
+                    <div class="pr-table-wrap">
+                        <table class="pr-table">
+                            <thead>
+                                <tr class="group-row">
+                                    <th rowspan="2" style="vertical-align: middle;">Entitas / Regional</th>
+                                    <th rowspan="2" class="text-num" style="vertical-align: middle;">Unit</th>
+                                    <th colspan="3">Luas Areal (Ha)</th>
+                                    <th colspan="3">SDM (Org)</th>
+                                    <th colspan="5">SGA (Rp)</th>
+                                    <th colspan="2">Revenue (Rp)</th>
+                                    <th rowspan="2" class="text-num" style="vertical-align: middle;">L/R</th>
+                                </tr>
+                                <tr>
+                                    <th class="text-num">Awal</th>
+                                    <th class="text-num">Mutasi</th>
+                                    <th class="text-num">Pasca</th>
+                                    <th class="text-num">Tetap</th>
+                                    <th class="text-num">PKWT</th>
+                                    <th class="text-num">Total</th>
+                                    <th class="text-num">P. Cost</th>
+                                    <th class="text-num">Non P. Cost</th>
+                                    <th class="text-num">Total</th>
+                                    <th class="text-num">RKAP</th>
+                                    <th class="text-num">% vs RKAP</th>
+                                    <th class="text-num">Revenue</th>
+                                    <th class="text-num">% SGA vs Rev</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($allGroups as $grp)
+                                    @php
+                                        $t = $grp['totals'];
+                                        $pctRkap = $t['sga_rkap'] > 0 ? ($t['sga_jml'] / $t['sga_rkap']) * 100 : 0;
+                                        $pctRev = $t['revenue'] > 0 ? ($t['sga_jml'] / $t['revenue']) * 100 : 0;
+                                    @endphp
+                                    <tr class="clickable-row" onclick="openRegionalModal('{{ $grp['kode'] }}', 'all')">
+                                        <td class="font-bold">
+                                            {{ $grp['nama'] }}
+                                            @if ($grp['kode'] === 'HO')
+                                                <span class="ml-1 text-xs px-2 py-0.5 rounded bg-gray-100 text-gray-600 font-semibold">HO</span>
+                                            @endif
+                                        </td>
+                                        <td class="text-num">{{ number_format($t['unit_count'], 0, ',', '.') }}</td>
+                                        <td class="text-num">{{ number_format($t['luas_awal'], 2, ',', '.') }}</td>
+                                        <td class="text-num">{{ number_format($t['mutasi_total'], 2, ',', '.') }}</td>
+                                        <td class="text-num font-bold {{ $t['luas_pasca'] < 0 ? 'val-negative' : '' }}">
+                                            {{ number_format($t['luas_pasca'], 2, ',', '.') }}
+                                        </td>
+                                        <td class="text-num">{{ number_format($t['sdm_tetap'], 0, ',', '.') }}</td>
+                                        <td class="text-num">{{ number_format($t['sdm_pkwt'], 0, ',', '.') }}</td>
+                                        <td class="text-num font-bold">{{ number_format($t['sdm_jml'], 0, ',', '.') }}</td>
+                                        <td class="text-num">{{ number_format($t['sga_pcost'], 2, ',', '.') }}</td>
+                                        <td class="text-num">{{ number_format($t['sga_non_pcost'], 2, ',', '.') }}</td>
+                                        <td class="text-num font-bold">{{ number_format($t['sga_jml'], 2, ',', '.') }}</td>
+                                        <td class="text-num">{{ number_format($t['sga_rkap'], 2, ',', '.') }}</td>
+                                        <td class="text-num font-bold">{{ number_format($pctRkap, 2, ',', '.') }}%</td>
+                                        <td class="text-num font-bold" style="color: #166534;">{{ number_format($t['revenue'], 2, ',', '.') }}</td>
+                                        <td class="text-num font-bold">{{ number_format($pctRev, 2, ',', '.') }}%</td>
+                                        <td class="text-num font-bold" style="color: #166534;">
+                                            {{ number_format($t['laba_rugi'], 2, ',', '.') }}
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                            <tfoot>
+                                @php
+                                    $gtPctRkap = $grandTotals['sga_rkap'] > 0 ? ($grandTotals['sga_jml'] / $grandTotals['sga_rkap']) * 100 : 0;
+                                    $gtPctRev = $grandTotals['revenue'] > 0 ? ($grandTotals['sga_jml'] / $grandTotals['revenue']) * 100 : 0;
+                                @endphp
+                                <tr>
+                                    <td>TOTAL KESELURUHAN</td>
+                                    <td class="text-num">{{ number_format($grandTotals['unit_count'], 0, ',', '.') }}</td>
+                                    <td class="text-num">{{ number_format($grandTotals['luas_awal'], 2, ',', '.') }}</td>
+                                    <td class="text-num">{{ number_format($grandTotals['mutasi_total'], 2, ',', '.') }}</td>
+                                    <td class="text-num">{{ number_format($grandTotals['luas_pasca'], 2, ',', '.') }}</td>
+                                    <td class="text-num">{{ number_format($grandTotals['sdm_tetap'], 0, ',', '.') }}</td>
+                                    <td class="text-num">{{ number_format($grandTotals['sdm_pkwt'], 0, ',', '.') }}</td>
+                                    <td class="text-num">{{ number_format($grandTotals['sdm_jml'], 0, ',', '.') }}</td>
+                                    <td class="text-num">{{ number_format($grandTotals['sga_pcost'], 2, ',', '.') }}</td>
+                                    <td class="text-num">{{ number_format($grandTotals['sga_non_pcost'], 2, ',', '.') }}</td>
+                                    <td class="text-num">{{ number_format($grandTotals['sga_jml'], 2, ',', '.') }}</td>
+                                    <td class="text-num">{{ number_format($grandTotals['sga_rkap'], 2, ',', '.') }}</td>
+                                    <td class="text-num">{{ number_format($gtPctRkap, 2, ',', '.') }}%</td>
+                                    <td class="text-num">{{ number_format($grandTotals['revenue'], 2, ',', '.') }}</td>
+                                    <td class="text-num">{{ number_format($gtPctRev, 2, ',', '.') }}%</td>
+                                    <td class="text-num" style="color: #166534;">
+                                        {{ number_format($grandTotals['laba_rugi'], 2, ',', '.') }}
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+                </div>
+                <!-- END SUB-HALAMAN 1: DATA TABULAR -->
+
+                <!-- SUB-HALAMAN 2: VISUALISASI CHART -->
+                <div id="execSubChart" style="display: none;">
+                    <!-- 4 Charts (2x2 Grid) -->
+                    <div class="pr-charts-grid" style="margin-top: 0;">
                     <div class="pr-chart-box">
                         <h3><i class="fas fa-seedling mr-1.5" style="color: #166534;"></i> Luas Areal per Entitas (Ha)</h3>
                         <div style="height: 260px; position: relative;">
@@ -818,80 +958,8 @@
                         <span id="drilldownNoteText"></span>
                     </div>
                 </div>
-
-                <!-- Summary Table -->
-                <div class="pr-section-card">
-                    <div class="pr-section-title">
-                        <span style="color: #166534;"><i class="fas fa-table mr-2"></i>Rekapitulasi Profil Seluruh Regional &amp; Head Office</span>
-                        <span class="text-xs font-normal text-gray-500">Klik baris regional untuk membuka tab detailnya</span>
-                    </div>
-                    <div class="pr-table-wrap">
-                        <table class="pr-table">
-                            <thead>
-                                <tr>
-                                    <th>Entitas / Regional</th>
-                                    <th class="text-num">Unit</th>
-                                    <th class="text-num">Luas Awal (Ha)</th>
-                                    <th class="text-num">Mutasi (Ha)</th>
-                                    <th class="text-num">Luas Pasca (Ha)</th>
-                                    <th class="text-num">SDM Tetap</th>
-                                    <th class="text-num">SDM PKWT</th>
-                                    <th class="text-num">Total SDM</th>
-                                    <th class="text-num">SGA P. Cost (Rp)</th>
-                                    <th class="text-num">SGA Non P. Cost (Rp)</th>
-                                    <th class="text-num">Total SGA (Rp)</th>
-                                    <th class="text-num">SGA RKAP (Rp)</th>
-                                    <th class="text-num">Revenue (Rp)</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($allGroups as $grp)
-                                    @php $t = $grp['totals']; @endphp
-                                    <tr class="{{ $grp['kode'] !== 'HO' ? 'clickable-row' : '' }}"
-                                        @if ($grp['kode'] !== 'HO') onclick="switchTab('{{ $grp['kode'] }}')" @endif>
-                                        <td class="font-bold">
-                                            {{ $grp['nama'] }}
-                                            @if ($grp['kode'] === 'HO')
-                                                <span class="ml-1 text-xs px-2 py-0.5 rounded bg-gray-100 text-gray-600 font-semibold">HO</span>
-                                            @endif
-                                        </td>
-                                        <td class="text-num">{{ number_format($t['unit_count'], 0, ',', '.') }}</td>
-                                        <td class="text-num">{{ number_format($t['luas_awal'], 2, ',', '.') }}</td>
-                                        <td class="text-num">{{ number_format($t['mutasi_total'], 2, ',', '.') }}</td>
-                                        <td class="text-num font-bold {{ $t['luas_pasca'] < 0 ? 'val-negative' : '' }}">
-                                            {{ number_format($t['luas_pasca'], 2, ',', '.') }}
-                                        </td>
-                                        <td class="text-num">{{ number_format($t['sdm_tetap'], 0, ',', '.') }}</td>
-                                        <td class="text-num">{{ number_format($t['sdm_pkwt'], 0, ',', '.') }}</td>
-                                        <td class="text-num font-bold">{{ number_format($t['sdm_jml'], 0, ',', '.') }}</td>
-                                        <td class="text-num">{{ number_format($t['sga_pcost'], 2, ',', '.') }}</td>
-                                        <td class="text-num">{{ number_format($t['sga_non_pcost'], 2, ',', '.') }}</td>
-                                        <td class="text-num font-bold">{{ number_format($t['sga_jml'], 2, ',', '.') }}</td>
-                                        <td class="text-num">{{ number_format($t['sga_rkap'], 2, ',', '.') }}</td>
-                                        <td class="text-num font-bold" style="color: #166534;">{{ number_format($t['revenue'], 2, ',', '.') }}</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                            <tfoot>
-                                <tr>
-                                    <td>TOTAL KESELURUHAN</td>
-                                    <td class="text-num">{{ number_format($grandTotals['unit_count'], 0, ',', '.') }}</td>
-                                    <td class="text-num">{{ number_format($grandTotals['luas_awal'], 2, ',', '.') }}</td>
-                                    <td class="text-num">{{ number_format($grandTotals['mutasi_total'], 2, ',', '.') }}</td>
-                                    <td class="text-num">{{ number_format($grandTotals['luas_pasca'], 2, ',', '.') }}</td>
-                                    <td class="text-num">{{ number_format($grandTotals['sdm_tetap'], 0, ',', '.') }}</td>
-                                    <td class="text-num">{{ number_format($grandTotals['sdm_pkwt'], 0, ',', '.') }}</td>
-                                    <td class="text-num">{{ number_format($grandTotals['sdm_jml'], 0, ',', '.') }}</td>
-                                    <td class="text-num">{{ number_format($grandTotals['sga_pcost'], 2, ',', '.') }}</td>
-                                    <td class="text-num">{{ number_format($grandTotals['sga_non_pcost'], 2, ',', '.') }}</td>
-                                    <td class="text-num">{{ number_format($grandTotals['sga_jml'], 2, ',', '.') }}</td>
-                                    <td class="text-num">{{ number_format($grandTotals['sga_rkap'], 2, ',', '.') }}</td>
-                                    <td class="text-num">{{ number_format($grandTotals['revenue'], 2, ',', '.') }}</td>
-                                </tr>
-                            </tfoot>
-                        </table>
-                    </div>
                 </div>
+                <!-- END SUB-HALAMAN 2: VISUALISASI CHART -->
             </section>
 
             <!-- TAB REGIONAL 1..8 -->
@@ -1105,6 +1173,24 @@
             btn.addEventListener('click', () => switchTab(btn.dataset.tab));
         });
 
+        // Sub-Tab Switching di dalam Executive Summary (Data Tabular vs Visualisasi Chart)
+        function switchExecSubTab(mode) {
+            const isTabular = mode === 'tabular';
+            document.getElementById('execSubTabular').style.display = isTabular ? 'block' : 'none';
+            document.getElementById('execSubChart').style.display = isTabular ? 'none' : 'block';
+
+            const btnTab = document.getElementById('btnExecTabular');
+            const btnChart = document.getElementById('btnExecChart');
+            btnTab.style.background = isTabular ? '#166534' : 'transparent';
+            btnTab.style.color = isTabular ? '#ffffff' : '#166534';
+            btnChart.style.background = isTabular ? 'transparent' : '#166534';
+            btnChart.style.color = isTabular ? '#166534' : '#ffffff';
+
+            if (!isTabular && window.Chart && Chart.instances) {
+                Object.values(Chart.instances).forEach(ch => ch.resize());
+            }
+        }
+
         // Modal State
         let currentModalRows = [];
         let currentMetric = 'luas';
@@ -1134,7 +1220,8 @@
             const metricTitles = {
                 luas: 'Rincian Luas Areal (Ha)',
                 sdm: 'Rincian SDM (Org)',
-                sga: 'Rincian SGA (Rp)'
+                sga: 'Rincian SGA (Rp)',
+                all: 'Rincian Lengkap Unit Kebun (Luas, SDM, SGA)'
             };
 
             document.getElementById('modalTitle').textContent = `${metricTitles[metric]} — ${group.nama}`;
@@ -1417,6 +1504,83 @@
                         <td class="text-num">${fmtDec(sumRev)}</td>
                     </tr>
                 `;
+            } else if (metric === 'all') {
+                thead.innerHTML = `
+                    <tr class="group-row">
+                        <th rowspan="2" style="vertical-align: middle;">No</th>
+                        <th rowspan="2" class="sortable-th" style="vertical-align: middle;" onclick="${sortFnName}('label_kode')">Plant / Kode</th>
+                        <th rowspan="2" class="sortable-th" style="vertical-align: middle;" onclick="${sortFnName}('label_nama')">Unit Kebun / Entitas</th>
+                        <th colspan="5">Luas Areal (Ha)</th>
+                        <th colspan="3">SDM (Org)</th>
+                        <th colspan="3">SGA (Rp)</th>
+                    </tr>
+                    <tr>
+                        <th class="text-num sortable-th" onclick="${sortFnName}('luas_awal')">Awal</th>
+                        <th class="text-num sortable-th" onclick="${sortFnName}('mutasi_palm')">Mutasi PALM</th>
+                        <th class="text-num sortable-th" onclick="${sortFnName}('mutasi_sgn')">Mutasi SGN</th>
+                        <th class="text-num sortable-th" onclick="${sortFnName}('mutasi_total')">Total Mutasi</th>
+                        <th class="text-num sortable-th" onclick="${sortFnName}('luas_pasca')">Pasca</th>
+                        <th class="text-num sortable-th" onclick="${sortFnName}('sdm_tetap')">Tetap</th>
+                        <th class="text-num sortable-th" onclick="${sortFnName}('sdm_pkwt')">PKWT</th>
+                        <th class="text-num sortable-th" onclick="${sortFnName}('sdm_jml')">Jumlah</th>
+                        <th class="text-num sortable-th" onclick="${sortFnName}('sga_pcost')">P. Cost</th>
+                        <th class="text-num sortable-th" onclick="${sortFnName}('sga_non_pcost')">Non P. Cost</th>
+                        <th class="text-num sortable-th" onclick="${sortFnName}('sga_jml')">Jumlah</th>
+                    </tr>
+                `;
+
+                let sAwal = 0, sPalm = 0, sSgn = 0, sMut = 0, sPasca = 0;
+                let sTetap = 0, sPkwt = 0, sSdm = 0, sPcost = 0, sNon = 0, sSga = 0;
+
+                tbody.innerHTML = rows.map((r, idx) => {
+                    sAwal += r.luas_awal || 0;
+                    sPalm += r.mutasi_palm || 0;
+                    sSgn += r.mutasi_sgn || 0;
+                    sMut += r.mutasi_total || 0;
+                    sPasca += r.luas_pasca || 0;
+                    sTetap += r.sdm_tetap || 0;
+                    sPkwt += r.sdm_pkwt || 0;
+                    sSdm += r.sdm_jml || 0;
+                    sPcost += r.sga_pcost || 0;
+                    sNon += r.sga_non_pcost || 0;
+                    sSga += r.sga_jml || 0;
+
+                    return `
+                        <tr>
+                            <td>${idx + 1}</td>
+                            <td class="font-mono text-xs text-slate-600">${r.label_kode}</td>
+                            <td class="font-semibold">${r.label_nama}</td>
+                            <td class="text-num">${fmtDec(r.luas_awal)}</td>
+                            <td class="text-num">${fmtDec(r.mutasi_palm)}</td>
+                            <td class="text-num">${fmtDec(r.mutasi_sgn)}</td>
+                            <td class="text-num">${fmtDec(r.mutasi_total)}</td>
+                            <td class="text-num font-bold ${r.luas_pasca < 0 ? 'val-negative' : ''}">${fmtDec(r.luas_pasca)}</td>
+                            <td class="text-num">${fmtInt(r.sdm_tetap)}</td>
+                            <td class="text-num">${fmtInt(r.sdm_pkwt)}</td>
+                            <td class="text-num font-bold">${fmtInt(r.sdm_jml)}</td>
+                            <td class="text-num">${fmtDec(r.sga_pcost)}</td>
+                            <td class="text-num">${fmtDec(r.sga_non_pcost)}</td>
+                            <td class="text-num font-bold">${fmtDec(r.sga_jml)}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                tfoot.innerHTML = `
+                    <tr>
+                        <td colspan="3">TOTAL</td>
+                        <td class="text-num">${fmtDec(sAwal)}</td>
+                        <td class="text-num">${fmtDec(sPalm)}</td>
+                        <td class="text-num">${fmtDec(sSgn)}</td>
+                        <td class="text-num">${fmtDec(sMut)}</td>
+                        <td class="text-num ${sPasca < 0 ? 'val-negative' : ''}">${fmtDec(sPasca)}</td>
+                        <td class="text-num">${fmtInt(sTetap)}</td>
+                        <td class="text-num">${fmtInt(sPkwt)}</td>
+                        <td class="text-num">${fmtInt(sSdm)}</td>
+                        <td class="text-num">${fmtDec(sPcost)}</td>
+                        <td class="text-num">${fmtDec(sNon)}</td>
+                        <td class="text-num">${fmtDec(sSga)}</td>
+                    </tr>
+                `;
             }
         }
 
@@ -1467,7 +1631,8 @@
             const metricTitles = {
                 luas: 'Rincian Luas Areal (Ha)',
                 sdm: 'Rincian SDM (Org)',
-                sga: 'Rincian SGA (Rp)'
+                sga: 'Rincian SGA (Rp)',
+                all: 'Rincian Lengkap Unit Kebun (Luas, SDM, SGA)'
             };
 
             document.getElementById('drilldownTitle').innerHTML =

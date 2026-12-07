@@ -56,6 +56,7 @@ class ProfilRegionalController extends Controller
             'sga_jml' => 0.0,
             'sga_rkap' => 0.0,
             'revenue' => 0.0,
+            'laba_rugi' => 0.0,
             'unit_count' => 0,
         ];
 
@@ -76,6 +77,7 @@ class ProfilRegionalController extends Controller
                 'sga_jml' => 0.0,
                 'sga_rkap' => (float) ($targetRow->sga_rkap ?? 0),
                 'revenue' => (float) ($targetRow->revenue ?? 0),
+                'laba_rugi' => (float) ($targetRow->laba_rugi ?? 0),
                 'unit_count' => $units->count(),
             ];
 
