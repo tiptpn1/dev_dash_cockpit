@@ -465,9 +465,12 @@ class PageController extends Controller
         foreach ($c4Raw as $row) {
             $rg = $row->regional_grup_kode;
             $val = trim($row->pendidikan_terakhir);
-            if ($val === 'SLTP') $val = 'SMP';
-            if ($val === 'SLTA') $val = 'SMA';
-            if (!isset($c4Map[$rg])) $c4Map[$rg] = array_fill_keys($eduLevels, 0);
+            if ($val === 'SLTP')
+                $val = 'SMP';
+            if ($val === 'SLTA')
+                $val = 'SMA';
+            if (!isset($c4Map[$rg]))
+                $c4Map[$rg] = array_fill_keys($eduLevels, 0);
             if (isset($c4Map[$rg][$val])) {
                 $c4Map[$rg][$val] += (int) $row->total;
             }
@@ -539,7 +542,8 @@ class PageController extends Controller
         $c6Map = [];
         foreach ($c6Raw as $ag) {
             $rg = $ag->regional_grup_kode;
-            if (!isset($c6Map[$rg])) $c6Map[$rg] = array_fill_keys($agamaList, 0);
+            if (!isset($c6Map[$rg]))
+                $c6Map[$rg] = array_fill_keys($agamaList, 0);
             $lbl = trim($ag->agama);
             $tot = (int) $ag->total;
             if (strcasecmp($lbl, 'Islam') === 0)
@@ -604,7 +608,8 @@ class PageController extends Controller
         $c8Map = [];
         foreach ($bodRaw as $r) {
             $rg = $r->regional_grup_kode;
-            if (!isset($c8Map[$rg])) $c8Map[$rg] = array_fill_keys($bodList, 0);
+            if (!isset($c8Map[$rg]))
+                $c8Map[$rg] = array_fill_keys($bodList, 0);
             $code = strtoupper(trim($r->kategori_jabatan_kode));
             $cnt = (int) $r->total;
 
@@ -662,7 +667,8 @@ class PageController extends Controller
         $c9Map = [];
         foreach ($pgRaw as $r) {
             $rg = $r->regional_grup_kode;
-            if (!isset($c9Map[$rg])) $c9Map[$rg] = array_fill_keys($pgList, 0);
+            if (!isset($c9Map[$rg]))
+                $c9Map[$rg] = array_fill_keys($pgList, 0);
             $g = trim($r->kelompok_grade);
             $cnt = (int) $r->total;
             if ($g === '06' || $g === '6')
@@ -1840,13 +1846,13 @@ class PageController extends Controller
                 'source_url' => 'https://www.sgx.com/derivatives/products/sicom-rubber?cc=RT',
                 'base_price_usc' => 256.40,
                 'resistance_zone_usc' => ['min' => 248.0, 'max' => 258.0, 'label' => 'Critical Resistance zone'],
-                'decision_zone_usc'   => ['min' => 196.0, 'max' => 208.0, 'label' => 'Key Decision zone'],
-                'tp1_usc'             => 185.00,
-                'tp2_usc'             => 168.00,
-                'stop_loss_usc'       => 266.00,
-                'trend_label'     => 'Bearish Trend back in Play',
-                'regime'          => 'Bearish Continuation / Re-testing Decision Zone',
-                'volatility'      => 0.018,
+                'decision_zone_usc' => ['min' => 196.0, 'max' => 208.0, 'label' => 'Key Decision zone'],
+                'tp1_usc' => 185.00,
+                'tp2_usc' => 168.00,
+                'stop_loss_usc' => 266.00,
+                'trend_label' => 'Bearish Trend back in Play',
+                'regime' => 'Bearish Continuation / Re-testing Decision Zone',
+                'volatility' => 0.018,
             ],
             'sicom_rss3' => [
                 'name' => 'SGX SICOM RSS 3 Rubber Futures (TF) vs Realisasi PTPN I',
@@ -1856,13 +1862,13 @@ class PageController extends Controller
                 'source_url' => 'https://www.sgx.com/derivatives/products/sicom-rubber?cc=TF',
                 'base_price_usc' => 278.50,
                 'resistance_zone_usc' => ['min' => 270.0, 'max' => 282.0, 'label' => 'Critical Resistance zone'],
-                'decision_zone_usc'   => ['min' => 218.0, 'max' => 230.0, 'label' => 'Key Decision zone'],
-                'tp1_usc'             => 204.00,
-                'tp2_usc'             => 188.00,
-                'stop_loss_usc'       => 292.00,
-                'trend_label'     => 'Bearish Trend back in Play',
-                'regime'          => 'Seasonal Wintering Dip & Demand Correction',
-                'volatility'      => 0.020,
+                'decision_zone_usc' => ['min' => 218.0, 'max' => 230.0, 'label' => 'Key Decision zone'],
+                'tp1_usc' => 204.00,
+                'tp2_usc' => 188.00,
+                'stop_loss_usc' => 292.00,
+                'trend_label' => 'Bearish Trend back in Play',
+                'regime' => 'Seasonal Wintering Dip & Demand Correction',
+                'volatility' => 0.020,
             ],
             'tea_kpbn' => [
                 'name' => 'Lelang Teh KPBN (Rata-rata Teh Hitam Orthodox/CTC) vs Realisasi PTPN I',
@@ -1872,13 +1878,13 @@ class PageController extends Controller
                 'source_url' => 'https://www.sgx.com/derivatives/products/sicom-rubber?cc=RT',
                 'base_price_usc' => 215.60,
                 'resistance_zone_usc' => ['min' => 212.5, 'max' => 222.0, 'label' => 'Critical Resistance zone'],
-                'decision_zone_usc'   => ['min' => 190.6, 'max' => 198.8, 'label' => 'Key Decision zone'],
-                'tp1_usc'             => 182.50,
-                'tp2_usc'             => 173.75,
-                'stop_loss_usc'       => 228.00,
-                'trend_label'     => 'Seasonal Correction post Flush',
-                'regime'          => 'Supply Peak / Normalizing Auction Bids',
-                'volatility'      => 0.014,
+                'decision_zone_usc' => ['min' => 190.6, 'max' => 198.8, 'label' => 'Key Decision zone'],
+                'tp1_usc' => 182.50,
+                'tp2_usc' => 173.75,
+                'stop_loss_usc' => 228.00,
+                'trend_label' => 'Seasonal Correction post Flush',
+                'regime' => 'Supply Peak / Normalizing Auction Bids',
+                'volatility' => 0.014,
             ],
         ];
 
@@ -2577,7 +2583,7 @@ class PageController extends Controller
         $tglAkhir = $_GET['tgl_akhir'] ?? date('Y-m-d');
         $kebun = $_GET['kode_kebun'] ?? '';
         $jobdesc = $_GET['jobdesc'] ?? 'PENYADAP';
-        $tahun = (int)($_GET['tahun'] ?? date('Y'));
+        $tahun = (int) ($_GET['tahun'] ?? date('Y'));
         $komoditas = 2;
         if ($jobdesc == 'PEMETIK') {
             $komoditas = 1;
@@ -2724,7 +2730,7 @@ class PageController extends Controller
         ini_set('max_execution_time', 300);
 
         $jobdesc = $request->get('jobdesc', 'PENYADAP');
-        $tahun = (int)($request->get('tahun', date('Y')));
+        $tahun = (int) ($request->get('tahun', date('Y')));
 
         try {
             $monthlySummary = $this->getMonthlySummaryPresensi($jobdesc, $tahun);
@@ -3458,15 +3464,15 @@ class PageController extends Controller
         }
         $currentYear = (int) date('Y');
         $currentMonth = (int) date('n');
-        
+
         $jobdescClean = preg_replace('/[^a-zA-Z0-9_\s]/', '', $jobdesc);
         $endMonth = ($tahun == $currentYear) ? $currentMonth : 12;
         $tglAwal = "$tahun-01-01";
         $tglAkhir = ($tahun == $currentYear) ? date('Y-m-d') : "$tahun-12-31";
-        
+
         // Cache harian (8 jam) agar query 80 detik tidak dijalankan berulang kali setiap jam
         $cacheKey = "dfarm_presensi_monthly_{$jobdescClean}_{$tahun}_" . date('Ymd');
-        
+
         return Cache::remember($cacheKey, 28800, function () use ($jobdescClean, $tahun, $tglAwal, $tglAkhir, $endMonth) {
             $sql = "
             WITH months AS (
@@ -3586,28 +3592,38 @@ class PageController extends Controller
             LEFT JOIN absen_monthly am ON am.bulan_awal = m.bulan_awal AND am.regional_id = rpc.regional_id
             ORDER BY m.no_bulan, rpc.regional_id;
             ";
-            
+
             $rawRows = DB::connection('pgsql_secondary')->select($sql);
-            
+
             $monthNamesId = [
-                1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'Mei', 6 => 'Jun',
-                7 => 'Jul', 8 => 'Agu', 9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des'
+                1 => 'Jan',
+                2 => 'Feb',
+                3 => 'Mar',
+                4 => 'Apr',
+                5 => 'Mei',
+                6 => 'Jun',
+                7 => 'Jul',
+                8 => 'Agu',
+                9 => 'Sep',
+                10 => 'Okt',
+                11 => 'Nov',
+                12 => 'Des'
             ];
-            
+
             $months = [];
             for ($m = 1; $m <= $endMonth; $m++) {
                 $months[$m] = $monthNamesId[$m];
             }
-            
+
             $regionals = [];
             $dataByRegional = [];
             $corporateByMonth = [];
-            
+
             foreach ($rawRows as $row) {
                 $regId = $row->regional_id;
                 $regName = $row->regional;
                 $m = (int) $row->no_bulan;
-                
+
                 if (!isset($regionals[$regId])) {
                     $regionals[$regId] = $regName;
                     $dataByRegional[$regId] = [
@@ -3617,14 +3633,14 @@ class PageController extends Controller
                         'months' => []
                     ];
                 }
-                
+
                 $dataByRegional[$regId]['months'][$m] = [
                     'kehadiran' => (int) $row->kehadiran,
                     'total_pegawai' => (int) $row->total_pegawai,
                     'prosentase_kehadiran' => (float) $row->prosentase_kehadiran,
                     'prosentase_input' => (float) $row->prosentase_input,
                 ];
-                
+
                 if (!isset($corporateByMonth[$m])) {
                     $corporateByMonth[$m] = [
                         'kehadiran' => 0,
@@ -3636,16 +3652,16 @@ class PageController extends Controller
                 $corporateByMonth[$m]['total_input'] += ((int) $row->kehadiran + (int) $row->sakit + (int) $row->cuti + (int) $row->libur + (int) $row->mangkir + (int) $row->dll);
                 $corporateByMonth[$m]['total_pegawai'] += (int) $row->total_pegawai;
             }
-            
+
             foreach ($corporateByMonth as $m => &$cData) {
-                $cData['prosentase_kehadiran'] = $cData['total_pegawai'] > 0 
-                    ? round(($cData['kehadiran'] / $cData['total_pegawai']) * 100, 2) 
+                $cData['prosentase_kehadiran'] = $cData['total_pegawai'] > 0
+                    ? round(($cData['kehadiran'] / $cData['total_pegawai']) * 100, 2)
                     : 0;
-                $cData['prosentase_input'] = $cData['total_pegawai'] > 0 
-                    ? round(($cData['total_input'] / $cData['total_pegawai']) * 100, 2) 
+                $cData['prosentase_input'] = $cData['total_pegawai'] > 0
+                    ? round(($cData['total_input'] / $cData['total_pegawai']) * 100, 2)
                     : 0;
             }
-            
+
             return [
                 'tahun' => $tahun,
                 'endMonth' => $endMonth,
@@ -3665,12 +3681,14 @@ class PageController extends Controller
         set_time_limit(180);
         ini_set('max_execution_time', 180);
 
-        if (!$tglAwal) $tglAwal = date('Y-m-d');
-        if (!$tglAkhir) $tglAkhir = date('Y-m-d');
+        if (!$tglAwal)
+            $tglAwal = date('Y-m-d');
+        if (!$tglAkhir)
+            $tglAkhir = date('Y-m-d');
 
         $tglAwalDate = date('Y-m-d', strtotime($tglAwal));
         $tglAkhirDate = date('Y-m-d', strtotime($tglAkhir));
-        $days = max(1, (int)((strtotime($tglAkhirDate) - strtotime($tglAwalDate)) / 86400) + 1);
+        $days = max(1, (int) ((strtotime($tglAkhirDate) - strtotime($tglAwalDate)) / 86400) + 1);
 
         $jobdescClean = preg_replace('/[^a-zA-Z0-9_\s]/', '', $jobdesc);
         $jobdescUpper = strtoupper(trim($jobdesc));
@@ -3919,8 +3937,18 @@ class PageController extends Controller
             $summary['borong']['share'] = round(($summary['borong']['hadir'] / $totalHadir) * 100, 1);
 
             $bulanIndo = [
-                1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'Mei', 6 => 'Jun',
-                7 => 'Jul', 8 => 'Agu', 9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des'
+                1 => 'Jan',
+                2 => 'Feb',
+                3 => 'Mar',
+                4 => 'Apr',
+                5 => 'Mei',
+                6 => 'Jun',
+                7 => 'Jul',
+                8 => 'Agu',
+                9 => 'Sep',
+                10 => 'Okt',
+                11 => 'Nov',
+                12 => 'Des'
             ];
 
             $dailyDates = [];
@@ -3939,7 +3967,7 @@ class PageController extends Controller
 
                 foreach ($period as $dt) {
                     $rawDate = $dt->format('Y-m-d');
-                    $mNum = (int)$dt->format('n');
+                    $mNum = (int) $dt->format('n');
                     $label = $dt->format('d') . ' ' . ($bulanIndo[$mNum] ?? $dt->format('M'));
 
                     $b = $dailyMap[$rawDate]['baku'] ?? 0;
@@ -4198,8 +4226,18 @@ class PageController extends Controller
             $rawRows = DB::connection('pgsql_secondary')->select($sql);
 
             $monthNamesId = [
-                1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'Mei', 6 => 'Jun',
-                7 => 'Jul', 8 => 'Agu', 9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des'
+                1 => 'Jan',
+                2 => 'Feb',
+                3 => 'Mar',
+                4 => 'Apr',
+                5 => 'Mei',
+                6 => 'Jun',
+                7 => 'Jul',
+                8 => 'Agu',
+                9 => 'Sep',
+                10 => 'Okt',
+                11 => 'Nov',
+                12 => 'Des'
             ];
 
             $months = [];
@@ -4230,7 +4268,8 @@ class PageController extends Controller
                 $regName = $row->regional;
                 $m = (int) $row->no_bulan;
 
-                if ($m > $endMonth) continue;
+                if ($m > $endMonth)
+                    continue;
 
                 if (!isset($regionals[$regId])) {
                     $regionals[$regId] = $regName;
@@ -4254,30 +4293,30 @@ class PageController extends Controller
                     }
                 }
 
-                $mesin = (float)$row->teh_panen_mesin_group + (float)$row->teh_panen_mesin_individu;
-                $manual = (float)$row->teh_panen_manual + (float)$row->teh_panen_gunting;
+                $mesin = (float) $row->teh_panen_mesin_group + (float) $row->teh_panen_mesin_individu;
+                $manual = (float) $row->teh_panen_manual + (float) $row->teh_panen_gunting;
 
                 $dataByRegional[$regId]['months'][$m] = [
-                    'karet_total_kering' => (float)$row->karet_total_kering,
-                    'karet_total_basah' => (float)$row->karet_total_basah,
-                    'karet_sheet' => (float)$row->karet_sheet,
-                    'teh_total_pucuk_basah' => (float)$row->teh_total_pucuk_basah,
+                    'karet_total_kering' => (float) $row->karet_total_kering,
+                    'karet_total_basah' => (float) $row->karet_total_basah,
+                    'karet_sheet' => (float) $row->karet_sheet,
+                    'teh_total_pucuk_basah' => (float) $row->teh_total_pucuk_basah,
                     'teh_panen_mesin' => $mesin,
                     'teh_panen_manual' => $manual,
-                    'kopi_total_basah' => (float)$row->kopi_total_basah,
-                    'kopi_total_kering' => (float)$row->kopi_total_kering,
-                    'kopi_basah_merah' => (float)$row->kopi_basah_merah,
+                    'kopi_total_basah' => (float) $row->kopi_total_basah,
+                    'kopi_total_kering' => (float) $row->kopi_total_kering,
+                    'kopi_basah_merah' => (float) $row->kopi_basah_merah,
                 ];
 
-                $corporateByMonth[$m]['karet_total_kering'] += (float)$row->karet_total_kering;
-                $corporateByMonth[$m]['karet_total_basah'] += (float)$row->karet_total_basah;
-                $corporateByMonth[$m]['karet_sheet'] += (float)$row->karet_sheet;
-                $corporateByMonth[$m]['teh_total_pucuk_basah'] += (float)$row->teh_total_pucuk_basah;
+                $corporateByMonth[$m]['karet_total_kering'] += (float) $row->karet_total_kering;
+                $corporateByMonth[$m]['karet_total_basah'] += (float) $row->karet_total_basah;
+                $corporateByMonth[$m]['karet_sheet'] += (float) $row->karet_sheet;
+                $corporateByMonth[$m]['teh_total_pucuk_basah'] += (float) $row->teh_total_pucuk_basah;
                 $corporateByMonth[$m]['teh_panen_mesin'] += $mesin;
                 $corporateByMonth[$m]['teh_panen_manual'] += $manual;
-                $corporateByMonth[$m]['kopi_total_basah'] += (float)$row->kopi_total_basah;
-                $corporateByMonth[$m]['kopi_total_kering'] += (float)$row->kopi_total_kering;
-                $corporateByMonth[$m]['kopi_basah_merah'] += (float)$row->kopi_basah_merah;
+                $corporateByMonth[$m]['kopi_total_basah'] += (float) $row->kopi_total_basah;
+                $corporateByMonth[$m]['kopi_total_kering'] += (float) $row->kopi_total_kering;
+                $corporateByMonth[$m]['kopi_basah_merah'] += (float) $row->kopi_basah_merah;
             }
 
             $standardRegs = [
@@ -4369,7 +4408,7 @@ class PageController extends Controller
         $tglAkhir = $_GET['tgl_akhir'] ?? date('Y-m-d');
         $kebun = $_GET['kode_kebun'] ?? '';
         $jobdesc = $_GET['jobdesc'] ?? 'PENYADAP';
-        $tahun = (int)($_GET['tahun'] ?? date('Y'));
+        $tahun = (int) ($_GET['tahun'] ?? date('Y'));
         $komoditas = 2;
 
         if ($tglAwal > $tglAkhir) {
@@ -5786,8 +5825,8 @@ class PageController extends Controller
     private function resolveAnamPersonaAssets(string $apiKey, string $personaId): array
     {
         $avatarId = env('ANAM_AVATAR_ID');
-        $voiceId  = env('ANAM_VOICE_ID');
-        $name     = env('ANAM_PERSONA_NAME', 'EVA');
+        $voiceId = env('ANAM_VOICE_ID');
+        $name = env('ANAM_PERSONA_NAME', 'EVA');
 
         if ($avatarId && $voiceId) {
             return ['name' => $name, 'avatarId' => $avatarId, 'voiceId' => $voiceId];
@@ -5805,9 +5844,9 @@ class PageController extends Controller
 
             $p = $resp->json();
             return [
-                'name'     => $p['name'] ?? $name,
+                'name' => $p['name'] ?? $name,
                 'avatarId' => $avatarId ?: ($p['avatar']['id'] ?? $p['avatarId'] ?? null),
-                'voiceId'  => $voiceId ?: ($p['voice']['id'] ?? $p['voiceId'] ?? null),
+                'voiceId' => $voiceId ?: ($p['voice']['id'] ?? $p['voiceId'] ?? null),
             ];
         });
     }
@@ -5854,16 +5893,16 @@ class PageController extends Controller
             $response = Http::withOptions([
                 'verify' => env('ANAM_SSL_VERIFY', false),
             ])->withHeaders([
-                'Content-Type' => 'application/json',
-                'Authorization' => 'Bearer ' . $anamApiKey,
-            ])->post('https://api.anam.ai/v1/auth/session-token', [
-                'personaConfig' => $personaConfig,
-                'sessionOptions' => [
-                    'videoWidth' => 768,    // Portrait width
-                    'videoHeight' => 1152,  // Portrait height (2:3 aspect ratio)
-                    'videoQuality' => 'high'
-                ]
-            ]);
+                        'Content-Type' => 'application/json',
+                        'Authorization' => 'Bearer ' . $anamApiKey,
+                    ])->post('https://api.anam.ai/v1/auth/session-token', [
+                        'personaConfig' => $personaConfig,
+                        'sessionOptions' => [
+                            'videoWidth' => 768,    // Portrait width
+                            'videoHeight' => 1152,  // Portrait height (2:3 aspect ratio)
+                            'videoQuality' => 'high'
+                        ]
+                    ]);
 
             if (!$response->successful()) {
                 \Log::error('Anam API Error', [
@@ -5871,7 +5910,7 @@ class PageController extends Controller
                     'brainMode' => $brainMode,
                     'body' => $response->body()
                 ]);
-                
+
                 return response()->json([
                     'success' => false,
                     'message' => 'Failed to create Anam session',
@@ -5881,7 +5920,7 @@ class PageController extends Controller
             }
 
             $data = $response->json();
-            
+
             return response()->json([
                 'success' => true,
                 'sessionToken' => $data['sessionToken'] ?? null,
@@ -5898,7 +5937,7 @@ class PageController extends Controller
 
     public function gardai()
     {
-        $linkiframe = 'https://stg-garda.ptpn1.co.id/monitoring/Y9ueuIO5YP2Tyy19xuL7';
+        $linkiframe = 'https://garda.ptpn1.co.id/auth/P2oFqkkaxE4Q4yAHt5-Kf9cCcZ3UNeZkPW3J-bn9CWM';
         return view('pages/overview_page', compact('linkiframe'));
     }
 
