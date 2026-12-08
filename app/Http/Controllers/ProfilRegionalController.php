@@ -62,7 +62,17 @@ class ProfilRegionalController extends Controller
             'unit_count' => 0,
         ];
 
-        $sdmByPlant = $this->getHrisSdmMap();
+        $plantToRegional = [];
+        foreach ($allUnits as $u) {
+            $pk = $this->resolveUnitPlantKey($u);
+            if ($pk !== '') {
+                $plantToRegional[$pk] = $u->regional_kode;
+            }
+        }
+
+        $hrisData = $this->getHrisSdmData($plantToRegional);
+        $sdmByPlant = $hrisData['by_plant'];
+        $jlByPlant = $hrisData['job_level_by_plant'];
 
         foreach ($grouped as $kode => $units) {
             $first = $units->first();
@@ -85,6 +95,8 @@ class ProfilRegionalController extends Controller
                 'unit_count' => $units->count(),
             ];
 
+            $groupJobLevel = $this->emptyJobLevel();
+
             $unitList = [];
             foreach ($units as $u) {
                 $mutasiTotal = $u->mutasi_total;
@@ -94,6 +106,12 @@ class ProfilRegionalController extends Controller
                 $sdmTetap = $hrisSdm !== null ? $hrisSdm['tetap'] : 0;
                 $sdmPkwt = $hrisSdm !== null ? $hrisSdm['pkwt'] : 0;
                 $sdmJml = $hrisSdm !== null ? $hrisSdm['jml'] : 0;
+                $unitJl = ($plantKey !== '' && isset($jlByPlant[$plantKey]))
+                    ? $jlByPlant[$plantKey]
+                    : $this->emptyJobLevel();
+                foreach ($unitJl as $jlKey => $jlVal) {
+                    $groupJobLevel[$jlKey] += $jlVal;
+                }
                 $sgaJml = $u->sga_jml;
 
                 $groupTotals['luas_awal'] += (float) $u->luas_awal;
@@ -122,6 +140,7 @@ class ProfilRegionalController extends Controller
                     'sdm_tetap' => $sdmTetap,
                     'sdm_pkwt' => $sdmPkwt,
                     'sdm_jml' => $sdmJml,
+                    'job_level' => $unitJl,
                     'sga_pcost' => $u->sga_pcost,
                     'sga_non_pcost' => $u->sga_non_pcost,
                     'sga_jml' => $sgaJml,
@@ -137,6 +156,7 @@ class ProfilRegionalController extends Controller
                 'nama' => $first->regional_nama,
                 'urutan' => $first->urutan_regional,
                 'totals' => $groupTotals,
+                'job_level' => $groupJobLevel,
                 'note' => self::REGIONAL_NOTES[$kode] ?? null,
                 'units' => $unitList,
             ];
@@ -149,16 +169,24 @@ class ProfilRegionalController extends Controller
             }
         }
 
+        $bodRegionals = array_map(fn($g) => [
+            'kode' => $g['kode'],
+            'nama' => $g['nama'],
+        ], $allGroups);
+
         return view('pages.profil_regional', [
             'grandTotals' => $grandTotals,
             'allGroups' => $allGroups,
             'regionalTabs' => $regionalTabs,
+            'bodMatrix' => $hrisData['bod_matrix'],
+            'bodRegionals' => $bodRegionals,
         ]);
     }
 
     public function manage()
     {
-        $sdmByPlant = $this->getHrisSdmMap();
+        $hrisData = $this->getHrisSdmData([]);
+        $sdmByPlant = $hrisData['by_plant'];
         $units = ProfilRegionalUnit::orderBy('urutan_regional')
             ->orderBy('id')
             ->get()
@@ -187,11 +215,29 @@ class ProfilRegionalController extends Controller
         return '';
     }
 
+    private function emptyJobLevel(): array
+    {
+        return [
+            'karpim_bod1' => 0,
+            'karpim_bod2' => 0,
+            'karpim_bod3' => 0,
+            'karpim_mbt' => 0,
+            'karpel_bod4' => 0,
+            'karpel_bod5' => 0,
+            'karpel_bod6' => 0,
+            'karpel_mbt' => 0,
+            'tidak_tetap' => 0,
+            'lainnya' => 0,
+            'total' => 0,
+        ];
+    }
+
     /**
      * Ambil agregasi SDM aktif & penugasan dari database HRIS (tabel pegawai),
-     * dipetakan melalui tabel ref_plant_group (area_kode -> group_id).
+     * dipetakan melalui tabel ref_plant_group (area_kode -> group_id),
+     * sekaligus menyusun matriks sebaran BOD Level & Job Group per regional.
      */
-    private function getHrisSdmMap(): array
+    private function getHrisSdmData(array $plantToRegional = []): array
     {
         $plantGroupMap = [
             '6S0A' => '6S00',
@@ -211,30 +257,144 @@ class ProfilRegionalController extends Controller
             ->table('pegawai')
             ->selectRaw("
                 UPPER(TRIM(area_kode)) as area_kode,
+                UPPER(TRIM(COALESCE(kategori_jabatan_kode, ''))) as bod_raw,
+                UPPER(TRIM(COALESCE(kelompok_jabatan, ''))) as job_group_raw,
+                MIN(COALESCE(kelompok_jabatan_kode, '99999999')) as job_sort_kode,
                 SUM(CASE WHEN kelompok_pegawai_kode IN ('1', '2', '6') THEN 1 ELSE 0 END) as sdm_tetap,
-                SUM(CASE WHEN UPPER(TRIM(kelompok_pegawai_kode)) IN ('3', '4', '8', 'H') THEN 1 ELSE 0 END) as sdm_pkwt
+                SUM(CASE WHEN UPPER(TRIM(kelompok_pegawai_kode)) IN ('3', '4', '8', 'H') THEN 1 ELSE 0 END) as sdm_pkwt,
+                SUM(CASE WHEN kelompok_pegawai_kode IN ('1', '2', '6') AND LOWER(TRIM(status_pegawai)) != 'mbt' AND UPPER(TRIM(COALESCE(kategori_jabatan_kode, ''))) = 'BOD-1' THEN 1 ELSE 0 END) as jl_karpim_bod1,
+                SUM(CASE WHEN kelompok_pegawai_kode IN ('1', '2', '6') AND LOWER(TRIM(status_pegawai)) != 'mbt' AND UPPER(TRIM(COALESCE(kategori_jabatan_kode, ''))) = 'BOD-2' THEN 1 ELSE 0 END) as jl_karpim_bod2,
+                SUM(CASE WHEN kelompok_pegawai_kode IN ('1', '2', '6') AND LOWER(TRIM(status_pegawai)) != 'mbt' AND UPPER(TRIM(COALESCE(kategori_jabatan_kode, ''))) = 'BOD-3' THEN 1 ELSE 0 END) as jl_karpim_bod3,
+                SUM(CASE WHEN kelompok_pegawai_kode IN ('2', '6') AND LOWER(TRIM(status_pegawai)) = 'mbt' THEN 1 ELSE 0 END) as jl_karpim_mbt,
+                SUM(CASE WHEN kelompok_pegawai_kode IN ('1', '2', '6') AND LOWER(TRIM(status_pegawai)) != 'mbt' AND UPPER(TRIM(COALESCE(kategori_jabatan_kode, ''))) = 'BOD-4' THEN 1 ELSE 0 END) as jl_karpel_bod4,
+                SUM(CASE WHEN kelompok_pegawai_kode IN ('1', '2', '6') AND LOWER(TRIM(status_pegawai)) != 'mbt' AND UPPER(TRIM(COALESCE(kategori_jabatan_kode, ''))) = 'BOD-5' THEN 1 ELSE 0 END) as jl_karpel_bod5,
+                SUM(CASE WHEN kelompok_pegawai_kode IN ('1', '2', '6') AND LOWER(TRIM(status_pegawai)) != 'mbt' AND UPPER(TRIM(COALESCE(kategori_jabatan_kode, ''))) = 'BOD-6' THEN 1 ELSE 0 END) as jl_karpel_bod6,
+                SUM(CASE WHEN kelompok_pegawai_kode = '1' AND LOWER(TRIM(status_pegawai)) = 'mbt' THEN 1 ELSE 0 END) as jl_karpel_mbt
             ")
-            ->whereRaw("LOWER(TRIM(status_pegawai)) IN ('aktif', 'penugasan')")
+            ->whereRaw("LOWER(TRIM(status_pegawai)) IN ('aktif', 'mbt')")
+            ->whereNotNull('regional_grup_kode')
+            ->whereRaw("TRIM(regional_grup_kode) != ''")
+            ->whereRaw("(penugasan_mutasi_ke IS NULL OR TRIM(penugasan_mutasi_ke) = '')")
             ->whereNotNull('area_kode')
             ->where('area_kode', '!=', '')
-            ->groupByRaw('UPPER(TRIM(area_kode))')
+            ->groupByRaw("
+                UPPER(TRIM(area_kode)),
+                UPPER(TRIM(COALESCE(kategori_jabatan_kode, ''))),
+                UPPER(TRIM(COALESCE(kelompok_jabatan, '')))
+            ")
             ->get();
 
+        $validBods = ['BOC', 'BOD', 'BOM', 'BOD-1', 'BOD-2', 'BOD-3', 'BOD-4', 'BOD-5', 'BOD-6'];
+        $bodOrder = [
+            'BOC' => 1, 'BOD' => 2, 'BOM' => 3,
+            'BOD-1' => 4, 'BOD-2' => 5, 'BOD-3' => 6,
+            'BOD-4' => 7, 'BOD-5' => 8, 'BOD-6' => 9,
+            'Lainnya' => 99,
+        ];
+
         $sdmByPlant = [];
+        $jobLevelByPlant = [];
+        $bodAgg = [];
+
         foreach ($rows as $row) {
+            $tetap = (int) $row->sdm_tetap;
+            $pkwt = (int) $row->sdm_pkwt;
+            if ($tetap === 0 && $pkwt === 0) {
+                continue;
+            }
+
             $areaKode = strtoupper(trim((string) $row->area_kode));
             $targetPlant = $plantGroupMap[$areaKode] ?? $areaKode;
+
             if (!isset($sdmByPlant[$targetPlant])) {
                 $sdmByPlant[$targetPlant] = ['tetap' => 0, 'pkwt' => 0, 'jml' => 0];
             }
-            $tetap = (int) $row->sdm_tetap;
-            $pkwt = (int) $row->sdm_pkwt;
             $sdmByPlant[$targetPlant]['tetap'] += $tetap;
             $sdmByPlant[$targetPlant]['pkwt'] += $pkwt;
             $sdmByPlant[$targetPlant]['jml'] += $tetap + $pkwt;
+
+            if (!isset($jobLevelByPlant[$targetPlant])) {
+                $jobLevelByPlant[$targetPlant] = $this->emptyJobLevel();
+            }
+            $jlBuckets = [
+                'karpim_bod1' => (int) $row->jl_karpim_bod1,
+                'karpim_bod2' => (int) $row->jl_karpim_bod2,
+                'karpim_bod3' => (int) $row->jl_karpim_bod3,
+                'karpim_mbt'  => (int) $row->jl_karpim_mbt,
+                'karpel_bod4' => (int) $row->jl_karpel_bod4,
+                'karpel_bod5' => (int) $row->jl_karpel_bod5,
+                'karpel_bod6' => (int) $row->jl_karpel_bod6,
+                'karpel_mbt'  => (int) $row->jl_karpel_mbt,
+            ];
+            $knownTetap = array_sum($jlBuckets);
+            $lainnya = max(0, $tetap - $knownTetap);
+            foreach ($jlBuckets as $k => $v) {
+                $jobLevelByPlant[$targetPlant][$k] += $v;
+            }
+            $jobLevelByPlant[$targetPlant]['tidak_tetap'] += $pkwt;
+            $jobLevelByPlant[$targetPlant]['lainnya'] += $lainnya;
+            $jobLevelByPlant[$targetPlant]['total'] += $tetap + $pkwt;
+
+            $regKode = $plantToRegional[$targetPlant] ?? null;
+            if ($regKode === null) {
+                continue;
+            }
+
+            $bodLevel = in_array($row->bod_raw, $validBods, true) ? $row->bod_raw : 'Lainnya';
+            $jobGroup = ($row->job_group_raw !== '' && $row->job_group_raw !== '-') ? $row->job_group_raw : '-';
+            $key = $bodLevel . '||' . $jobGroup;
+
+            if (!isset($bodAgg[$key])) {
+                $bodAgg[$key] = [
+                    'bod_level' => $bodLevel,
+                    'job_group' => $jobGroup,
+                    'bod_sort' => $bodOrder[$bodLevel] ?? 99,
+                    'job_sort' => (string) $row->job_sort_kode,
+                    'by_regional' => [],
+                    'total_tetap' => 0,
+                    'total_pkwt' => 0,
+                    'total_jml' => 0,
+                ];
+            } elseif ((string) $row->job_sort_kode < $bodAgg[$key]['job_sort']) {
+                $bodAgg[$key]['job_sort'] = (string) $row->job_sort_kode;
+            }
+
+            if (!isset($bodAgg[$key]['by_regional'][$regKode])) {
+                $bodAgg[$key]['by_regional'][$regKode] = ['tetap' => 0, 'pkwt' => 0];
+            }
+
+            $bodAgg[$key]['by_regional'][$regKode]['tetap'] += $tetap;
+            $bodAgg[$key]['by_regional'][$regKode]['pkwt'] += $pkwt;
+            $bodAgg[$key]['total_tetap'] += $tetap;
+            $bodAgg[$key]['total_pkwt'] += $pkwt;
+            $bodAgg[$key]['total_jml'] += $tetap + $pkwt;
         }
 
-        return $sdmByPlant;
+        $bodMatrix = array_values($bodAgg);
+        usort($bodMatrix, function ($a, $b) {
+            if ($a['bod_sort'] !== $b['bod_sort']) {
+                return $a['bod_sort'] <=> $b['bod_sort'];
+            }
+            if ($a['job_sort'] !== $b['job_sort']) {
+                return strcmp($a['job_sort'], $b['job_sort']);
+            }
+            return $b['total_jml'] <=> $a['total_jml'];
+        });
+
+        $bodMatrix = array_map(fn($item) => [
+            'bod_level' => $item['bod_level'],
+            'job_group' => $item['job_group'],
+            'by_regional' => $item['by_regional'],
+            'total_tetap' => $item['total_tetap'],
+            'total_pkwt' => $item['total_pkwt'],
+            'total_jml' => $item['total_jml'],
+        ], $bodMatrix);
+
+        return [
+            'by_plant' => $sdmByPlant,
+            'job_level_by_plant' => $jobLevelByPlant,
+            'bod_matrix' => $bodMatrix,
+        ];
     }
 
     public function store(Request $request)

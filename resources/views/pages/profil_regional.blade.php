@@ -572,6 +572,201 @@
         .sortable-th:hover {
             color: #1d4ed8;
         }
+
+        .pr-modal-tabs {
+            display: none;
+            gap: 8px;
+            padding: 10px 24px 0;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .pr-modal-tabs.show {
+            display: flex;
+        }
+
+        .pr-modal-tab {
+            padding: 9px 16px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #64748b;
+            background: transparent;
+            border: none;
+            border-bottom: 2.5px solid transparent;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .pr-modal-tab:hover {
+            color: #166534;
+        }
+
+        .pr-modal-tab.active {
+            color: #166534;
+            border-bottom-color: #166534;
+            background: #ffffff;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .pr-bod-select {
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            color: #334155;
+            background: #ffffff;
+            outline: none;
+        }
+
+        .pr-bod-select:focus {
+            border-color: #166534;
+            box-shadow: 0 0 0 3px rgba(22, 101, 52, 0.12);
+        }
+
+        .pr-bod-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 9999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            white-space: nowrap;
+        }
+
+        .pr-bod-BOC { background: #e0f2fe; color: #0369a1; }
+        .pr-bod-BOD { background: #dcfce7; color: #15803d; }
+        .pr-bod-BOM { background: #fef3c7; color: #b45309; }
+        .pr-bod-BOD-1 { background: #f3e8ff; color: #7e22ce; }
+        .pr-bod-BOD-2 { background: #ffe4e6; color: #be123c; }
+        .pr-bod-BOD-3 { background: #e0e7ff; color: #4338ca; }
+        .pr-bod-BOD-4 { background: #cffafe; color: #0e7490; }
+        .pr-bod-BOD-5 { background: #ccfbf1; color: #0f766e; }
+        .pr-bod-BOD-6 { background: #f1f5f9; color: #475569; }
+        .pr-bod-Lainnya { background: #f3f4f6; color: #6b7280; }
+
+        .pr-table.pr-matrix-table {
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        .pr-table.pr-matrix-table th,
+        .pr-table.pr-matrix-table td {
+            border-right: 1px solid #e2e8f0;
+            white-space: nowrap;
+        }
+
+        .pr-table.pr-matrix-table thead tr:first-child th {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .pr-sticky-1 {
+            position: sticky;
+            left: 0;
+            z-index: 3;
+            min-width: 44px;
+            width: 44px;
+        }
+
+        .pr-sticky-2 {
+            position: sticky;
+            left: 44px;
+            z-index: 3;
+            min-width: 96px;
+            width: 96px;
+        }
+
+        .pr-sticky-3 {
+            position: sticky;
+            left: 140px;
+            z-index: 3;
+            min-width: 220px;
+            box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.12);
+        }
+
+        .pr-matrix-table thead .pr-sticky-1,
+        .pr-matrix-table thead .pr-sticky-2,
+        .pr-matrix-table thead .pr-sticky-3 {
+            z-index: 5;
+            background: #14532d;
+        }
+
+        .pr-matrix-table tbody .pr-sticky-1,
+        .pr-matrix-table tbody .pr-sticky-2,
+        .pr-matrix-table tbody .pr-sticky-3 {
+            background: #ffffff;
+        }
+
+        .pr-matrix-table tbody tr:hover .pr-sticky-1,
+        .pr-matrix-table tbody tr:hover .pr-sticky-2,
+        .pr-matrix-table tbody tr:hover .pr-sticky-3 {
+            background: #f0fdf4;
+        }
+
+        .pr-matrix-table tfoot .pr-sticky-1 {
+            background: #f1f5f9;
+            z-index: 4;
+        }
+
+        .pr-jl-parent-row {
+            background: #f8fafc;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+
+        .pr-jl-parent-row:hover {
+            background: #ecfdf5 !important;
+        }
+
+        .pr-jl-parent-row td {
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .pr-jl-child-row td {
+            background: #ffffff;
+            font-size: 0.8rem;
+            color: #334155;
+        }
+
+        .pr-jl-toggle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            border-radius: 6px;
+            background: #e2e8f0;
+            color: #334155;
+            font-size: 0.65rem;
+            margin-right: 6px;
+            transition: transform 0.15s ease, background 0.15s ease;
+        }
+
+        .pr-jl-parent-row.expanded .pr-jl-toggle {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .pr-jl-btn {
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #334155;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .pr-jl-btn:hover {
+            border-color: #166534;
+            color: #166534;
+            background: #f0fdf4;
+        }
     </style>
 @endsection
 
@@ -695,11 +890,11 @@
                         </div>
                         <div class="pr-breakdown-list">
                             <div class="pr-breakdown-row">
-                                <span>Karyawan Tetap</span>
+                                <span>Pegawai Tetap</span>
                                 <span>{{ number_format($grandTotals['sdm_tetap'], 0, ',', '.') }} Org</span>
                             </div>
                             <div class="pr-breakdown-row">
-                                <span>PKWT</span>
+                                <span>Pegawai Tidak Tetap</span>
                                 <span>{{ number_format($grandTotals['sdm_pkwt'], 0, ',', '.') }} Org</span>
                             </div>
                             <div class="pr-breakdown-row">
@@ -812,7 +1007,7 @@
                                     <th class="text-num">Mutasi</th>
                                     <th class="text-num">Pasca</th>
                                     <th class="text-num">Tetap</th>
-                                    <th class="text-num">PKWT</th>
+                                    <th class="text-num">Tidak Tetap</th>
                                     <th class="text-num">Total</th>
                                     <th class="text-num">P. Cost</th>
                                     <th class="text-num">Non P. Cost</th>
@@ -1039,11 +1234,11 @@
                             </div>
                             <div class="pr-breakdown-list">
                                 <div class="pr-breakdown-row">
-                                    <span>Karyawan Tetap</span>
+                                    <span>Pegawai Tetap</span>
                                     <span>{{ number_format($t['sdm_tetap'], 0, ',', '.') }} Org</span>
                                 </div>
                                 <div class="pr-breakdown-row">
-                                    <span>PKWT</span>
+                                    <span>Pegawai Tidak Tetap</span>
                                     <span>{{ number_format($t['sdm_pkwt'], 0, ',', '.') }} Org</span>
                                 </div>
                                 <div class="pr-breakdown-row">
@@ -1112,10 +1307,44 @@
                     <i class="fas fa-times"></i>
                 </button>
             </div>
+            <div id="modalTabsBar" class="pr-modal-tabs">
+                <button type="button" id="modalTabEntity" class="pr-modal-tab active" onclick="switchModalTab('entity')">
+                    <i class="fas fa-building"></i> <span id="modalTabEntityLabel">Rekapitulasi per Entitas</span>
+                </button>
+                <button type="button" id="modalTabJobLevel" class="pr-modal-tab" onclick="switchModalTab('job_level')">
+                    <i class="fas fa-layer-group"></i> <span>Job Level</span>
+                </button>
+                <button type="button" id="modalTabBod" class="pr-modal-tab" onclick="switchModalTab('bod')">
+                    <i class="fas fa-sitemap"></i> <span>Sebaran BOD Level &amp; Job Group</span>
+                </button>
+            </div>
             <div class="pr-modal-toolbar">
-                <div class="relative">
-                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-xs"></i>
-                    <input type="text" id="modalSearchInput" class="pr-search-input" placeholder="Cari Plant atau Unit Kebun..." oninput="renderModalTable()">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <div class="relative">
+                        <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-xs"></i>
+                        <input type="text" id="modalSearchInput" class="pr-search-input" placeholder="Cari Plant atau Unit Kebun..." oninput="renderModalTable()">
+                    </div>
+                    <select id="modalBodFilter" class="pr-bod-select" style="display: none;" onchange="renderModalTable()">
+                        <option value="">Semua BOD Level</option>
+                        <option value="BOC">BOC</option>
+                        <option value="BOD">BOD</option>
+                        <option value="BOM">BOM</option>
+                        <option value="BOD-1">BOD-1</option>
+                        <option value="BOD-2">BOD-2</option>
+                        <option value="BOD-3">BOD-3</option>
+                        <option value="BOD-4">BOD-4</option>
+                        <option value="BOD-5">BOD-5</option>
+                        <option value="BOD-6">BOD-6</option>
+                        <option value="Lainnya">Lainnya</option>
+                    </select>
+                    <div id="modalJobLevelActions" class="flex items-center gap-1.5" style="display: none;">
+                        <button type="button" class="pr-jl-btn" onclick="expandAllJobLevel()">
+                            <i class="fas fa-plus-square mr-1"></i> Expand Semua
+                        </button>
+                        <button type="button" class="pr-jl-btn" onclick="collapseAllJobLevel()">
+                            <i class="fas fa-minus-square mr-1"></i> Collapse Semua
+                        </button>
+                    </div>
                 </div>
                 <div id="modalRowCount" class="text-xs font-semibold text-gray-500"></div>
             </div>
@@ -1138,6 +1367,8 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script>
         const ALL_GROUPS = @json($allGroups);
+        const BOD_MATRIX = @json($bodMatrix ?? []);
+        const BOD_REGIONALS = @json($bodRegionals ?? []);
         const GROUP_MAP = {};
         ALL_GROUPS.forEach(g => { GROUP_MAP[g.kode] = g; });
 
@@ -1194,13 +1425,81 @@
         // Modal State
         let currentModalRows = [];
         let currentMetric = 'luas';
+        let currentModalScope = 'summary';
+        let currentRegionalKode = null;
+        let currentSdmTab = 'entity';
+        let expandedJobLevelRegions = new Set();
         let sortState = { key: null, dir: 'asc' };
+
+        function setupModalTabs(metric, scope) {
+            const tabsBar = document.getElementById('modalTabsBar');
+            const entityLabel = document.getElementById('modalTabEntityLabel');
+            expandedJobLevelRegions = new Set();
+            if (scope === 'regional' && currentRegionalKode) {
+                expandedJobLevelRegions.add(currentRegionalKode);
+            }
+            if (metric === 'sdm') {
+                tabsBar.classList.add('show');
+                entityLabel.textContent = scope === 'summary' ? 'Rekapitulasi per Entitas' : 'Rincian per Unit Kebun';
+                switchModalTab('entity', false);
+            } else {
+                tabsBar.classList.remove('show');
+                currentSdmTab = 'entity';
+                document.getElementById('modalBodFilter').style.display = 'none';
+                document.getElementById('modalJobLevelActions').style.display = 'none';
+                document.getElementById('modalSearchInput').placeholder = 'Cari Plant atau Unit Kebun...';
+            }
+        }
+
+        function switchModalTab(tab, shouldRender = true) {
+            currentSdmTab = tab;
+            document.getElementById('modalTabEntity').classList.toggle('active', tab === 'entity');
+            document.getElementById('modalTabJobLevel').classList.toggle('active', tab === 'job_level');
+            document.getElementById('modalTabBod').classList.toggle('active', tab === 'bod');
+            const isBod = currentMetric === 'sdm' && tab === 'bod';
+            const isJl = currentMetric === 'sdm' && tab === 'job_level';
+            document.getElementById('modalBodFilter').style.display = isBod ? 'inline-block' : 'none';
+            document.getElementById('modalJobLevelActions').style.display = (isJl && currentModalScope === 'summary') ? 'flex' : 'none';
+            if (isBod) {
+                document.getElementById('modalSearchInput').placeholder = 'Cari BOD Level atau Job Group...';
+            } else if (isJl) {
+                document.getElementById('modalSearchInput').placeholder = 'Cari Regional, Plant, atau Kebun...';
+            } else {
+                document.getElementById('modalSearchInput').placeholder = 'Cari Plant atau Unit Kebun...';
+            }
+            if (shouldRender) {
+                document.getElementById('modalSearchInput').value = '';
+                document.getElementById('modalBodFilter').value = '';
+                renderModalTable();
+            }
+        }
+
+        function toggleJobLevelRegion(kode) {
+            if (expandedJobLevelRegions.has(kode)) {
+                expandedJobLevelRegions.delete(kode);
+            } else {
+                expandedJobLevelRegions.add(kode);
+            }
+            renderModalTable();
+        }
+
+        function expandAllJobLevel() {
+            ALL_GROUPS.forEach(g => expandedJobLevelRegions.add(g.kode));
+            renderModalTable();
+        }
+
+        function collapseAllJobLevel() {
+            expandedJobLevelRegions.clear();
+            renderModalTable();
+        }
 
         function openRegionalModal(kode, metric) {
             const group = GROUP_MAP[kode];
             if (!group) return;
 
             currentMetric = metric;
+            currentModalScope = 'regional';
+            currentRegionalKode = kode;
             currentModalRows = group.units.map(u => ({
                 label_kode: u.plant || '-',
                 label_nama: u.unit_kebun,
@@ -1227,6 +1526,7 @@
             document.getElementById('modalTitle').textContent = `${metricTitles[metric]} — ${group.nama}`;
             document.getElementById('modalSubtitle').textContent = `Daftar unit kebun / entitas di ${group.nama}`;
             document.getElementById('modalSearchInput').value = '';
+            document.getElementById('modalBodFilter').value = '';
             sortState = { key: null, dir: 'asc' };
 
             const modalNoteEl = document.getElementById('modalNote');
@@ -1237,12 +1537,15 @@
                 modalNoteEl.style.display = 'none';
             }
 
+            setupModalTabs(metric, 'regional');
             renderModalTable();
             document.getElementById('detailModalBackdrop').classList.add('open');
         }
 
         function openSummaryModal(metric) {
             currentMetric = metric;
+            currentModalScope = 'summary';
+            currentRegionalKode = null;
             currentModalRows = ALL_GROUPS.map(g => ({
                 label_kode: g.kode,
                 label_nama: g.nama,
@@ -1272,9 +1575,11 @@
             document.getElementById('modalTitle').textContent = metricTitles[metric];
             document.getElementById('modalSubtitle').textContent = 'Ringkasan seluruh Regional & Head Office';
             document.getElementById('modalSearchInput').value = '';
+            document.getElementById('modalBodFilter').value = '';
             sortState = { key: null, dir: 'asc' };
             document.getElementById('modalNote').style.display = 'none';
 
+            setupModalTabs(metric, 'summary');
             renderModalTable();
             document.getElementById('detailModalBackdrop').classList.add('open');
         }
@@ -1320,6 +1625,19 @@
         }
 
         function renderModalTable() {
+            const tableEl = document.getElementById('modalDetailTable');
+            if (currentMetric === 'sdm' && currentSdmTab === 'bod') {
+                tableEl.classList.add('pr-matrix-table');
+                renderBodMatrixTable();
+                return;
+            }
+            if (currentMetric === 'sdm' && currentSdmTab === 'job_level') {
+                tableEl.classList.add('pr-matrix-table');
+                renderJobLevelTable();
+                return;
+            }
+            tableEl.classList.remove('pr-matrix-table');
+
             const query = document.getElementById('modalSearchInput').value.trim().toLowerCase();
             const rows = filterAndSortRows(currentModalRows, query, sortState);
 
@@ -1333,6 +1651,279 @@
                 document.getElementById('modalTableFoot'),
                 'toggleSort'
             );
+        }
+
+        function renderBodMatrixTable() {
+            const query = document.getElementById('modalSearchInput').value.trim().toLowerCase();
+            const bodFilter = document.getElementById('modalBodFilter').value;
+            const thead = document.getElementById('modalTableHead');
+            const tbody = document.getElementById('modalTableBody');
+            const tfoot = document.getElementById('modalTableFoot');
+
+            const isRegional = currentModalScope === 'regional' && currentRegionalKode;
+            const rows = BOD_MATRIX.filter(r => {
+                if (bodFilter && r.bod_level !== bodFilter) return false;
+                if (query) {
+                    const matchBod = (r.bod_level || '').toLowerCase().includes(query);
+                    const matchJob = (r.job_group || '').toLowerCase().includes(query);
+                    if (!matchBod && !matchJob) return false;
+                }
+                if (isRegional) {
+                    const cell = (r.by_regional && r.by_regional[currentRegionalKode]) || { tetap: 0, pkwt: 0 };
+                    return (cell.tetap + cell.pkwt) > 0;
+                }
+                return true;
+            });
+
+            document.getElementById('modalRowCount').textContent = `Menampilkan ${rows.length} baris`;
+
+            const bodBadge = (lvl) => {
+                const safe = (lvl || 'Lainnya').replace(/[^A-Za-z0-9-]/g, '');
+                return `<span class="pr-bod-badge pr-bod-${safe}">${lvl}</span>`;
+            };
+
+            const fmtCell = (val) => val > 0
+                ? `<span class="font-semibold text-slate-800">${fmtInt(val)}</span>`
+                : `<span class="text-slate-300">0</span>`;
+
+            if (isRegional) {
+                thead.innerHTML = `
+                    <tr>
+                        <th>No</th>
+                        <th>BOD Level</th>
+                        <th>Job Group</th>
+                        <th class="text-num">Tetap (Org)</th>
+                        <th class="text-num">Tidak Tetap (Org)</th>
+                        <th class="text-num">Jumlah (Org)</th>
+                    </tr>
+                `;
+
+                let sumTetap = 0, sumPkwt = 0, sumJml = 0;
+                tbody.innerHTML = rows.map((r, idx) => {
+                    const cell = (r.by_regional && r.by_regional[currentRegionalKode]) || { tetap: 0, pkwt: 0 };
+                    const jml = cell.tetap + cell.pkwt;
+                    sumTetap += cell.tetap;
+                    sumPkwt += cell.pkwt;
+                    sumJml += jml;
+
+                    return `
+                        <tr>
+                            <td>${idx + 1}</td>
+                            <td>${bodBadge(r.bod_level)}</td>
+                            <td class="font-semibold text-slate-800">${r.job_group}</td>
+                            <td class="text-num">${fmtCell(cell.tetap)}</td>
+                            <td class="text-num">${fmtCell(cell.pkwt)}</td>
+                            <td class="text-num font-bold">${fmtInt(jml)}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                tfoot.innerHTML = `
+                    <tr>
+                        <td colspan="3">TOTAL</td>
+                        <td class="text-num">${fmtInt(sumTetap)}</td>
+                        <td class="text-num">${fmtInt(sumPkwt)}</td>
+                        <td class="text-num">${fmtInt(sumJml)}</td>
+                    </tr>
+                `;
+                return;
+            }
+
+            // Matrix lintas seluruh regional
+            const regHeadersTop = BOD_REGIONALS.map(reg =>
+                `<th colspan="2" class="text-center">${reg.nama.toUpperCase()}</th>`
+            ).join('');
+            const regHeadersSub = BOD_REGIONALS.map(() =>
+                `<th class="text-num">Tetap</th><th class="text-num">Tidak Tetap</th>`
+            ).join('');
+
+            thead.innerHTML = `
+                <tr>
+                    <th rowspan="2" class="pr-sticky-1">No</th>
+                    <th rowspan="2" class="pr-sticky-2">BOD Level</th>
+                    <th rowspan="2" class="pr-sticky-3">Job Group</th>
+                    ${regHeadersTop}
+                    <th colspan="3" class="text-center">TOTAL</th>
+                </tr>
+                <tr>
+                    ${regHeadersSub}
+                    <th class="text-num">Tetap</th>
+                    <th class="text-num">Tidak Tetap</th>
+                    <th class="text-num">Jumlah</th>
+                </tr>
+            `;
+
+            const regTotals = {};
+            BOD_REGIONALS.forEach(reg => { regTotals[reg.kode] = { tetap: 0, pkwt: 0 }; });
+            let grandTetap = 0, grandPkwt = 0, grandJml = 0;
+
+            tbody.innerHTML = rows.map((r, idx) => {
+                grandTetap += r.total_tetap || 0;
+                grandPkwt += r.total_pkwt || 0;
+                grandJml += r.total_jml || 0;
+
+                const regCells = BOD_REGIONALS.map(reg => {
+                    const cell = (r.by_regional && r.by_regional[reg.kode]) || { tetap: 0, pkwt: 0 };
+                    regTotals[reg.kode].tetap += cell.tetap;
+                    regTotals[reg.kode].pkwt += cell.pkwt;
+                    return `<td class="text-num">${fmtCell(cell.tetap)}</td><td class="text-num">${fmtCell(cell.pkwt)}</td>`;
+                }).join('');
+
+                return `
+                    <tr>
+                        <td class="pr-sticky-1">${idx + 1}</td>
+                        <td class="pr-sticky-2">${bodBadge(r.bod_level)}</td>
+                        <td class="pr-sticky-3 font-semibold text-slate-800">${r.job_group}</td>
+                        ${regCells}
+                        <td class="text-num font-semibold">${fmtInt(r.total_tetap)}</td>
+                        <td class="text-num font-semibold">${fmtInt(r.total_pkwt)}</td>
+                        <td class="text-num font-bold text-emerald-800">${fmtInt(r.total_jml)}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const regFootCells = BOD_REGIONALS.map(reg =>
+                `<td class="text-num">${fmtInt(regTotals[reg.kode].tetap)}</td><td class="text-num">${fmtInt(regTotals[reg.kode].pkwt)}</td>`
+            ).join('');
+
+            tfoot.innerHTML = `
+                <tr>
+                    <td colspan="3" class="pr-sticky-1">TOTAL</td>
+                    ${regFootCells}
+                    <td class="text-num">${fmtInt(grandTetap)}</td>
+                    <td class="text-num">${fmtInt(grandPkwt)}</td>
+                    <td class="text-num">${fmtInt(grandJml)}</td>
+                </tr>
+            `;
+        }
+
+        function renderJobLevelTable() {
+            const query = document.getElementById('modalSearchInput').value.trim().toLowerCase();
+            const thead = document.getElementById('modalTableHead');
+            const tbody = document.getElementById('modalTableBody');
+            const tfoot = document.getElementById('modalTableFoot');
+
+            thead.innerHTML = `
+                <tr>
+                    <th rowspan="2" class="pr-sticky-1">No</th>
+                    <th rowspan="2" class="pr-sticky-2" style="left: 44px; min-width: 260px; box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.12);">Organizational Unit</th>
+                    <th colspan="4" class="text-center">KARPIM</th>
+                    <th colspan="4" class="text-center">KARPEL</th>
+                    <th rowspan="2" class="text-num">Tidak Tetap</th>
+                    <th rowspan="2" class="text-num">Lainnya</th>
+                    <th rowspan="2" class="text-num">Total</th>
+                </tr>
+                <tr>
+                    <th class="text-num">BOD-1</th>
+                    <th class="text-num">BOD-2</th>
+                    <th class="text-num">BOD-3</th>
+                    <th class="text-num">MBT</th>
+                    <th class="text-num">BOD-4</th>
+                    <th class="text-num">BOD-5</th>
+                    <th class="text-num">BOD-6</th>
+                    <th class="text-num">MBT</th>
+                </tr>
+            `;
+
+            const jlCols = [
+                'karpim_bod1', 'karpim_bod2', 'karpim_bod3', 'karpim_mbt',
+                'karpel_bod4', 'karpel_bod5', 'karpel_bod6', 'karpel_mbt',
+                'tidak_tetap', 'lainnya'
+            ];
+
+            const fmtCell = (val) => val > 0
+                ? `<span>${fmtInt(val)}</span>`
+                : `<span class="text-slate-300">0</span>`;
+
+            const emptyJl = () => ({
+                karpim_bod1: 0, karpim_bod2: 0, karpim_bod3: 0, karpim_mbt: 0,
+                karpel_bod4: 0, karpel_bod5: 0, karpel_bod6: 0, karpel_mbt: 0,
+                tidak_tetap: 0, lainnya: 0, total: 0
+            });
+
+            const baseGroups = (currentModalScope === 'regional' && currentRegionalKode)
+                ? ALL_GROUPS.filter(g => g.kode === currentRegionalKode)
+                : ALL_GROUPS;
+
+            const grand = emptyJl();
+            let visibleRegionalCount = 0;
+            let visibleUnitCount = 0;
+            let htmlRows = '';
+
+            baseGroups.forEach((g) => {
+                const regMatch = !query ||
+                    g.kode.toLowerCase().includes(query) ||
+                    g.nama.toLowerCase().includes(query);
+
+                const matchingUnits = (g.units || []).filter(u => {
+                    if (!query || regMatch) return true;
+                    return (u.plant && u.plant.toLowerCase().includes(query)) ||
+                           (u.unit_kebun && u.unit_kebun.toLowerCase().includes(query));
+                });
+
+                if (query && !regMatch && matchingUnits.length === 0) {
+                    return;
+                }
+
+                visibleRegionalCount++;
+                const regJl = g.job_level || emptyJl();
+                jlCols.forEach(k => { grand[k] += regJl[k] || 0; });
+                grand.total += regJl.total || 0;
+
+                const isExpanded = expandedJobLevelRegions.has(g.kode) || (query && matchingUnits.length > 0 && !regMatch);
+                const regCells = jlCols.map(k => `<td class="text-num">${fmtCell(regJl[k] || 0)}</td>`).join('');
+
+                htmlRows += `
+                    <tr class="pr-jl-parent-row ${isExpanded ? 'expanded' : ''}" onclick="toggleJobLevelRegion('${g.kode}')">
+                        <td class="pr-sticky-1">${visibleRegionalCount}</td>
+                        <td class="pr-sticky-2" style="left: 44px; min-width: 260px; box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.12);">
+                            <span class="pr-jl-toggle"><i class="fas fa-chevron-${isExpanded ? 'down' : 'right'}"></i></span>
+                            <i class="fas fa-folder${isExpanded ? '-open' : ''} text-amber-500 mr-1.5"></i>
+                            <span>${g.nama}</span>
+                            <span class="ml-1.5 text-[11px] font-normal text-slate-400">(${(g.units || []).length} unit)</span>
+                        </td>
+                        ${regCells}
+                        <td class="text-num font-bold text-emerald-800">${fmtInt(regJl.total || 0)}</td>
+                    </tr>
+                `;
+
+                if (isExpanded) {
+                    matchingUnits.forEach((u, uIdx) => {
+                        visibleUnitCount++;
+                        const uJl = u.job_level || emptyJl();
+                        const uCells = jlCols.map(k => `<td class="text-num">${fmtCell(uJl[k] || 0)}</td>`).join('');
+                        const plantBadge = u.plant
+                            ? `<span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 mr-1.5">${u.plant}</span>`
+                            : '';
+
+                        htmlRows += `
+                            <tr class="pr-jl-child-row">
+                                <td class="pr-sticky-1 text-xs text-slate-400">${visibleRegionalCount}.${uIdx + 1}</td>
+                                <td class="pr-sticky-2" style="left: 44px; min-width: 260px; padding-left: 30px; box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.12);">
+                                    ${plantBadge}<span>${u.unit_kebun}</span>
+                                </td>
+                                ${uCells}
+                                <td class="text-num font-semibold text-slate-700">${fmtInt(uJl.total || 0)}</td>
+                            </tr>
+                        `;
+                    });
+                }
+            });
+
+            tbody.innerHTML = htmlRows;
+
+            const grandCells = jlCols.map(k => `<td class="text-num">${fmtInt(grand[k])}</td>`).join('');
+            const totalLabel = currentModalScope === 'summary' ? 'TOTAL (PT SUPPCO)' : 'TOTAL';
+            tfoot.innerHTML = `
+                <tr>
+                    <td colspan="2" class="pr-sticky-1">${totalLabel}</td>
+                    ${grandCells}
+                    <td class="text-num">${fmtInt(grand.total)}</td>
+                </tr>
+            `;
+
+            document.getElementById('modalRowCount').textContent =
+                `Menampilkan ${visibleRegionalCount} regional` + (visibleUnitCount > 0 ? ` • ${visibleUnitCount} unit kebun` : '');
         }
 
         function renderMetricTable(rows, metric, thead, tbody, tfoot, sortFnName) {
@@ -1390,7 +1981,7 @@
                         <th class="sortable-th" onclick="${sortFnName}('label_kode')">Plant / Kode</th>
                         <th class="sortable-th" onclick="${sortFnName}('label_nama')">Unit Kebun / Entitas</th>
                         <th class="text-num sortable-th" onclick="${sortFnName}('sdm_tetap')">Tetap (Org)</th>
-                        <th class="text-num sortable-th" onclick="${sortFnName}('sdm_pkwt')">PKWT (Org)</th>
+                        <th class="text-num sortable-th" onclick="${sortFnName}('sdm_pkwt')">Tidak Tetap (Org)</th>
                         <th class="text-num sortable-th" onclick="${sortFnName}('sdm_jml')">Jumlah (Org)</th>
                     </tr>
                 `;
@@ -1521,7 +2112,7 @@
                         <th class="text-num sortable-th" onclick="${sortFnName}('mutasi_total')">Total Mutasi</th>
                         <th class="text-num sortable-th" onclick="${sortFnName}('luas_pasca')">Pasca</th>
                         <th class="text-num sortable-th" onclick="${sortFnName}('sdm_tetap')">Tetap</th>
-                        <th class="text-num sortable-th" onclick="${sortFnName}('sdm_pkwt')">PKWT</th>
+                        <th class="text-num sortable-th" onclick="${sortFnName}('sdm_pkwt')">Tidak Tetap</th>
                         <th class="text-num sortable-th" onclick="${sortFnName}('sdm_jml')">Jumlah</th>
                         <th class="text-num sortable-th" onclick="${sortFnName}('sga_pcost')">P. Cost</th>
                         <th class="text-num sortable-th" onclick="${sortFnName}('sga_non_pcost')">Non P. Cost</th>
@@ -1811,7 +2402,7 @@
                             borderRadius: 4
                         },
                         {
-                            label: 'PKWT',
+                            label: 'Tidak Tetap',
                             data: ALL_GROUPS.map(g => g.totals.sdm_pkwt),
                             backgroundColor: '#5eead4',
                             borderRadius: 4

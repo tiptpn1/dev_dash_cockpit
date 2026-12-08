@@ -275,7 +275,7 @@
                                 <th class="text-num">Mutasi SGN</th>
                                 <th class="text-num">Pasca (Auto)</th>
                                 <th class="text-num">SDM Tetap</th>
-                                <th class="text-num">SDM PKWT</th>
+                                <th class="text-num">SDM Tidak Tetap</th>
                                 <th class="text-num">Jml SDM (Auto)</th>
                                 <th class="text-num">SGA P. Cost</th>
                                 <th class="text-num">SGA Non P. Cost</th>
@@ -351,11 +351,11 @@
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs text-gray-600 mb-1">Karyawan Tetap</label>
+                            <label class="block text-xs text-gray-600 mb-1">Pegawai Tetap</label>
                             <input type="number" step="1" id="fSdmTetap" class="prt-input w-full" placeholder="Kosongkan jika tidak ada" oninput="updateLivePreview()">
                         </div>
                         <div>
-                            <label class="block text-xs text-gray-600 mb-1">PKWT</label>
+                            <label class="block text-xs text-gray-600 mb-1">Pegawai Tidak Tetap</label>
                             <input type="number" step="1" id="fSdmPkwt" class="prt-input w-full" placeholder="Kosongkan jika tidak ada" oninput="updateLivePreview()">
                         </div>
                     </div>
