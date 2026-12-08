@@ -560,6 +560,7 @@
 
         .pr-modal-body {
             overflow: auto;
+            overscroll-behavior: contain;
             padding: 0 24px 20px;
             flex: 1;
         }
@@ -711,24 +712,38 @@
         }
 
         .pr-jl-parent-row {
-            background: #f8fafc;
             cursor: pointer;
+        }
+
+        .pr-jl-parent-row td,
+        .pr-matrix-table tbody .pr-jl-parent-row .pr-sticky-1,
+        .pr-matrix-table tbody .pr-jl-parent-row .pr-sticky-2 {
+            background: #e2f5ea !important;
+            border-top: 1px solid #bbf7d0;
+            border-bottom: 1px solid #bbf7d0;
+            font-weight: 700;
+            color: #0f172a;
             transition: background 0.15s ease;
         }
 
-        .pr-jl-parent-row:hover {
-            background: #ecfdf5 !important;
+        .pr-jl-parent-row:hover td,
+        .pr-matrix-table tbody .pr-jl-parent-row:hover .pr-sticky-1,
+        .pr-matrix-table tbody .pr-jl-parent-row:hover .pr-sticky-2 {
+            background: #d1fae5 !important;
         }
 
-        .pr-jl-parent-row td {
-            font-weight: 700;
-            color: #0f172a;
-        }
-
-        .pr-jl-child-row td {
-            background: #ffffff;
+        .pr-jl-child-row td,
+        .pr-matrix-table tbody .pr-jl-child-row .pr-sticky-1,
+        .pr-matrix-table tbody .pr-jl-child-row .pr-sticky-2 {
+            background: #ffffff !important;
             font-size: 0.8rem;
             color: #334155;
+        }
+
+        .pr-jl-child-row:hover td,
+        .pr-matrix-table tbody .pr-jl-child-row:hover .pr-sticky-1,
+        .pr-matrix-table tbody .pr-jl-child-row:hover .pr-sticky-2 {
+            background: #f8fafc !important;
         }
 
         .pr-jl-toggle {
@@ -766,6 +781,48 @@
             border-color: #166534;
             color: #166534;
             background: #f0fdf4;
+        }
+
+        .pr-emp-link {
+            display: block;
+            width: 100%;
+            background: transparent;
+            border: none;
+            padding: 0;
+            margin: 0;
+            font: inherit;
+            text-align: right;
+            color: #0f766e;
+            cursor: pointer;
+            text-decoration: underline;
+            text-decoration-color: rgba(15, 118, 110, 0.35);
+            text-underline-offset: 2px;
+            transition: color 0.15s ease;
+        }
+
+        .pr-emp-link:hover {
+            color: #115e59;
+            text-decoration-color: #115e59;
+        }
+
+        .pr-emp-badge-tetap {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 9999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .pr-emp-badge-tt {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 9999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            background: #fef3c7;
+            color: #92400e;
         }
     </style>
 @endsection
@@ -1361,6 +1418,43 @@
             </div>
         </div>
     </div>
+
+    <!-- Modal Daftar Karyawan -->
+    <div id="employeeModalBackdrop" class="pr-modal-backdrop" style="z-index: 100050;" onclick="if(event.target === this) closeEmployeeModal()">
+        <div class="pr-modal" style="max-width: 1280px; width: 95vw;">
+            <div class="pr-modal-header">
+                <div>
+                    <h3 id="empModalTitle" class="pr-modal-title">Daftar Karyawan</h3>
+                    <p id="empModalSubtitle" class="pr-modal-subtitle">Rincian NIK, Nama Karyawan, Jabatan, dan Unit Kerja</p>
+                </div>
+                <button type="button" class="pr-modal-close" onclick="closeEmployeeModal()" aria-label="Tutup">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="pr-modal-toolbar">
+                <div class="relative">
+                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-xs"></i>
+                    <input type="text" id="empSearchInput" class="pr-search-input" placeholder="Cari NIK, Nama, Jabatan, atau Unit Kerja..." oninput="renderEmployeeTable()">
+                </div>
+                <div id="empRowCount" class="text-xs font-semibold text-gray-500"></div>
+            </div>
+            <div class="pr-modal-body">
+                <table class="pr-table">
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>NIK</th>
+                            <th>Nama Karyawan</th>
+                            <th>Jabatan</th>
+                            <th>Unit Kerja</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="empTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
 @endsection
 
 @section('scripts')
@@ -1540,6 +1634,7 @@
             setupModalTabs(metric, 'regional');
             renderModalTable();
             document.getElementById('detailModalBackdrop').classList.add('open');
+            syncModalScrollLock();
         }
 
         function openSummaryModal(metric) {
@@ -1582,15 +1677,116 @@
             setupModalTabs(metric, 'summary');
             renderModalTable();
             document.getElementById('detailModalBackdrop').classList.add('open');
+            syncModalScrollLock();
+        }
+
+        function syncModalScrollLock() {
+            const detailOpen = document.getElementById('detailModalBackdrop').classList.contains('open');
+            const empOpen = document.getElementById('employeeModalBackdrop').classList.contains('open');
+            document.body.style.overflow = (detailOpen || empOpen) ? 'hidden' : '';
+            const detailBody = document.querySelector('#detailModalBackdrop .pr-modal-body');
+            if (detailBody) {
+                detailBody.style.overflow = empOpen ? 'hidden' : 'auto';
+            }
         }
 
         function closeDetailModal() {
             document.getElementById('detailModalBackdrop').classList.remove('open');
+            syncModalScrollLock();
+        }
+
+        function closeEmployeeModal() {
+            document.getElementById('employeeModalBackdrop').classList.remove('open');
+            syncModalScrollLock();
         }
 
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closeDetailModal();
+            if (e.key === 'Escape') {
+                if (document.getElementById('employeeModalBackdrop').classList.contains('open')) {
+                    closeEmployeeModal();
+                } else {
+                    closeDetailModal();
+                }
+            }
         });
+
+        const EMPLOYEES_ENDPOINT = @json(route('profil_regional.employees'));
+        let currentEmpRows = [];
+
+        function empCell(val, params, label, extraClass = '') {
+            if (!val || val <= 0) {
+                return `<span class="text-slate-300">-</span>`;
+            }
+            const payload = encodeURIComponent(JSON.stringify({ params, label }));
+            return `<button type="button" class="pr-emp-link ${extraClass}" onclick="event.stopPropagation(); openEmployeeModal('${payload}')">${fmtInt(val)}</button>`;
+        }
+
+        async function openEmployeeModal(encodedPayload) {
+            const { params, label } = JSON.parse(decodeURIComponent(encodedPayload));
+            document.getElementById('empModalTitle').textContent = `Daftar Karyawan — ${label}`;
+            document.getElementById('empModalSubtitle').textContent = 'Memuat data dari HRIS...';
+            document.getElementById('empSearchInput').value = '';
+            document.getElementById('empRowCount').textContent = '';
+            document.getElementById('empTableBody').innerHTML = `
+                <tr><td colspan="6" class="text-center py-8 text-slate-400">
+                    <i class="fas fa-spinner fa-spin mr-2"></i>Mengambil data karyawan...
+                </td></tr>
+            `;
+            document.getElementById('employeeModalBackdrop').classList.add('open');
+            syncModalScrollLock();
+
+            try {
+                const qs = new URLSearchParams(params).toString();
+                const res = await fetch(`${EMPLOYEES_ENDPOINT}?${qs}`);
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const json = await res.json();
+                currentEmpRows = json.employees || [];
+                document.getElementById('empModalSubtitle').textContent = `Total ${fmtInt(currentEmpRows.length)} karyawan`;
+                renderEmployeeTable();
+            } catch (err) {
+                document.getElementById('empModalSubtitle').textContent = 'Gagal memuat data karyawan';
+                document.getElementById('empTableBody').innerHTML = `
+                    <tr><td colspan="6" class="text-center py-8 text-red-500">Terjadi kesalahan saat mengambil data (${err.message}).</td></tr>
+                `;
+            }
+        }
+
+        function renderEmployeeTable() {
+            const q = document.getElementById('empSearchInput').value.trim().toLowerCase();
+            const rows = currentEmpRows.filter(r => {
+                if (!q) return true;
+                return (r.nik && r.nik.toLowerCase().includes(q)) ||
+                       (r.nama && r.nama.toLowerCase().includes(q)) ||
+                       (r.jabatan && r.jabatan.toLowerCase().includes(q)) ||
+                       (r.unit_kerja && r.unit_kerja.toLowerCase().includes(q)) ||
+                       (r.status && r.status.toLowerCase().includes(q));
+            });
+
+            document.getElementById('empRowCount').textContent = `Menampilkan ${fmtInt(rows.length)} dari ${fmtInt(currentEmpRows.length)} karyawan`;
+
+            if (rows.length === 0) {
+                document.getElementById('empTableBody').innerHTML = `
+                    <tr><td colspan="6" class="text-center py-8 text-slate-400">Tidak ada data karyawan yang sesuai.</td></tr>
+                `;
+                return;
+            }
+
+            document.getElementById('empTableBody').innerHTML = rows.map((r, idx) => {
+                const badge = r.status === 'Tetap'
+                    ? `<span class="pr-emp-badge-tetap">Tetap</span>`
+                    : `<span class="pr-emp-badge-tt">Tidak Tetap</span>`;
+                return `
+                    <tr>
+                        <td>${idx + 1}</td>
+                        <td class="font-mono text-xs text-slate-700">${r.nik}</td>
+                        <td class="font-semibold text-slate-800">${r.nama}</td>
+                        <td class="text-slate-700">${r.jabatan}</td>
+                        <td class="text-slate-600">${r.unit_kerja}</td>
+                        <td>${badge}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
 
         function toggleSort(key) {
             if (sortState.key === key) {
@@ -1684,7 +1880,7 @@
 
             const fmtCell = (val) => val > 0
                 ? `<span class="font-semibold text-slate-800">${fmtInt(val)}</span>`
-                : `<span class="text-slate-300">0</span>`;
+                : `<span class="text-slate-300">-</span>`;
 
             if (isRegional) {
                 thead.innerHTML = `
@@ -1705,15 +1901,16 @@
                     sumTetap += cell.tetap;
                     sumPkwt += cell.pkwt;
                     sumJml += jml;
+                    const regName = (GROUP_MAP[currentRegionalKode] && GROUP_MAP[currentRegionalKode].nama) || currentRegionalKode;
 
                     return `
                         <tr>
                             <td>${idx + 1}</td>
                             <td>${bodBadge(r.bod_level)}</td>
                             <td class="font-semibold text-slate-800">${r.job_group}</td>
-                            <td class="text-num">${fmtCell(cell.tetap)}</td>
-                            <td class="text-num">${fmtCell(cell.pkwt)}</td>
-                            <td class="text-num font-bold">${fmtInt(jml)}</td>
+                            <td class="text-num">${empCell(cell.tetap, { regional_kode: currentRegionalKode, bod_level: r.bod_level, job_group: r.job_group, sdm_type: 'tetap' }, `${regName} • ${r.bod_level} • ${r.job_group} (Tetap)`)}</td>
+                            <td class="text-num">${empCell(cell.pkwt, { regional_kode: currentRegionalKode, bod_level: r.bod_level, job_group: r.job_group, sdm_type: 'tidak_tetap' }, `${regName} • ${r.bod_level} • ${r.job_group} (Tidak Tetap)`)}</td>
+                            <td class="text-num font-bold">${empCell(jml, { regional_kode: currentRegionalKode, bod_level: r.bod_level, job_group: r.job_group, sdm_type: 'all' }, `${regName} • ${r.bod_level} • ${r.job_group}`)}</td>
                         </tr>
                     `;
                 }).join('');
@@ -1766,7 +1963,9 @@
                     const cell = (r.by_regional && r.by_regional[reg.kode]) || { tetap: 0, pkwt: 0 };
                     regTotals[reg.kode].tetap += cell.tetap;
                     regTotals[reg.kode].pkwt += cell.pkwt;
-                    return `<td class="text-num">${fmtCell(cell.tetap)}</td><td class="text-num">${fmtCell(cell.pkwt)}</td>`;
+                    const tCell = empCell(cell.tetap, { regional_kode: reg.kode, bod_level: r.bod_level, job_group: r.job_group, sdm_type: 'tetap' }, `${reg.nama} • ${r.bod_level} • ${r.job_group} (Tetap)`);
+                    const pCell = empCell(cell.pkwt, { regional_kode: reg.kode, bod_level: r.bod_level, job_group: r.job_group, sdm_type: 'tidak_tetap' }, `${reg.nama} • ${r.bod_level} • ${r.job_group} (Tidak Tetap)`);
+                    return `<td class="text-num">${tCell}</td><td class="text-num">${pCell}</td>`;
                 }).join('');
 
                 return `
@@ -1775,9 +1974,9 @@
                         <td class="pr-sticky-2">${bodBadge(r.bod_level)}</td>
                         <td class="pr-sticky-3 font-semibold text-slate-800">${r.job_group}</td>
                         ${regCells}
-                        <td class="text-num font-semibold">${fmtInt(r.total_tetap)}</td>
-                        <td class="text-num font-semibold">${fmtInt(r.total_pkwt)}</td>
-                        <td class="text-num font-bold text-emerald-800">${fmtInt(r.total_jml)}</td>
+                        <td class="text-num font-semibold">${empCell(r.total_tetap, { bod_level: r.bod_level, job_group: r.job_group, sdm_type: 'tetap' }, `Semua Regional • ${r.bod_level} • ${r.job_group} (Tetap)`)}</td>
+                        <td class="text-num font-semibold">${empCell(r.total_pkwt, { bod_level: r.bod_level, job_group: r.job_group, sdm_type: 'tidak_tetap' }, `Semua Regional • ${r.bod_level} • ${r.job_group} (Tidak Tetap)`)}</td>
+                        <td class="text-num font-bold text-emerald-800">${empCell(r.total_jml, { bod_level: r.bod_level, job_group: r.job_group, sdm_type: 'all' }, `Semua Regional • ${r.bod_level} • ${r.job_group}`)}</td>
                     </tr>
                 `;
             }).join('');
@@ -1833,13 +2032,19 @@
 
             const fmtCell = (val) => val > 0
                 ? `<span>${fmtInt(val)}</span>`
-                : `<span class="text-slate-300">0</span>`;
+                : `<span class="text-slate-300">-</span>`;
 
             const emptyJl = () => ({
                 karpim_bod1: 0, karpim_bod2: 0, karpim_bod3: 0, karpim_mbt: 0,
                 karpel_bod4: 0, karpel_bod5: 0, karpel_bod6: 0, karpel_mbt: 0,
                 tidak_tetap: 0, lainnya: 0, total: 0
             });
+
+            const jlLabels = {
+                karpim_bod1: 'KARPIM BOD-1', karpim_bod2: 'KARPIM BOD-2', karpim_bod3: 'KARPIM BOD-3', karpim_mbt: 'KARPIM MBT',
+                karpel_bod4: 'KARPEL BOD-4', karpel_bod5: 'KARPEL BOD-5', karpel_bod6: 'KARPEL BOD-6', karpel_mbt: 'KARPEL MBT',
+                tidak_tetap: 'Tidak Tetap', lainnya: 'Lainnya'
+            };
 
             const baseGroups = (currentModalScope === 'regional' && currentRegionalKode)
                 ? ALL_GROUPS.filter(g => g.kode === currentRegionalKode)
@@ -1891,10 +2096,11 @@
                     matchingUnits.forEach((u, uIdx) => {
                         visibleUnitCount++;
                         const uJl = u.job_level || emptyJl();
-                        const uCells = jlCols.map(k => `<td class="text-num">${fmtCell(uJl[k] || 0)}</td>`).join('');
+                        const unitPlant = u.plant || (u.unit_kebun === 'KANTOR PERWAKILAN' ? '7S0P' : '');
+                        const uCells = jlCols.map(k => `<td class="text-num">${empCell(uJl[k] || 0, { plant: unitPlant, job_level_bucket: k }, `${u.unit_kebun} • ${jlLabels[k]}`)}</td>`).join('');
                         const plantBadge = u.plant
-                            ? `<span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 mr-1.5">${u.plant}</span>`
-                            : '';
+                            ? `<span class="inline-block w-[46px] text-center font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 mr-1.5">${u.plant}</span>`
+                            : `<span class="inline-block w-[46px] text-center font-mono text-[11px] px-1.5 py-0.5 text-slate-300 mr-1.5">-</span>`;
 
                         htmlRows += `
                             <tr class="pr-jl-child-row">
@@ -1903,7 +2109,7 @@
                                     ${plantBadge}<span>${u.unit_kebun}</span>
                                 </td>
                                 ${uCells}
-                                <td class="text-num font-semibold text-slate-700">${fmtInt(uJl.total || 0)}</td>
+                                <td class="text-num font-semibold text-slate-700">${empCell(uJl.total || 0, { plant: unitPlant, job_level_bucket: 'total' }, `${u.unit_kebun} • Total SDM`, 'font-semibold text-slate-700')}</td>
                             </tr>
                         `;
                     });

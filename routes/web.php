@@ -177,6 +177,7 @@ Route::middleware('auth:custom')->group(function () {
     Route::get('/skyview', [PageController::class, 'skyview'])->name('skyview');
     Route::get('/exec_summary', [PageController::class, 'exec_summary'])->name('exec_summary');
     Route::get('/profil-regional', [ProfilRegionalController::class, 'index'])->name('profil_regional');
+    Route::get('/profil-regional/employees', [ProfilRegionalController::class, 'employees'])->name('profil_regional.employees');
 
     // Profil Regional Table (CRUD)
     Route::get('/profil-regional-table', [ProfilRegionalController::class, 'manage'])->name('profil_regional_table');

@@ -232,12 +232,7 @@ class ProfilRegionalController extends Controller
         ];
     }
 
-    /**
-     * Ambil agregasi SDM aktif & penugasan dari database HRIS (tabel pegawai),
-     * dipetakan melalui tabel ref_plant_group (area_kode -> group_id),
-     * sekaligus menyusun matriks sebaran BOD Level & Job Group per regional.
-     */
-    private function getHrisSdmData(array $plantToRegional = []): array
+    private function buildPlantGroupMap(): array
     {
         $plantGroupMap = [
             '6S0A' => '6S00',
@@ -252,9 +247,180 @@ class ProfilRegionalController extends Controller
                 $plantGroupMap[$plantKey] = $groupVal;
             }
         }
+        return $plantGroupMap;
+    }
 
-        $rows = DB::connection('hris')
+    private function baseHrisPegawaiQuery()
+    {
+        return DB::connection('hris')
             ->table('pegawai')
+            ->whereRaw("LOWER(TRIM(status_pegawai)) IN ('aktif', 'mbt')")
+            ->whereNotNull('regional_grup_kode')
+            ->whereRaw("TRIM(regional_grup_kode) != ''")
+            ->whereRaw("(penugasan_mutasi_ke IS NULL OR TRIM(penugasan_mutasi_ke) = '')")
+            ->whereNotNull('area_kode')
+            ->where('area_kode', '!=', '');
+    }
+
+    public function employees(Request $request)
+    {
+        $plantGroupMap = $this->buildPlantGroupMap();
+        $allUnits = ProfilRegionalUnit::all();
+        $plantToRegional = [];
+        foreach ($allUnits as $u) {
+            $pk = $this->resolveUnitPlantKey($u);
+            if ($pk !== '') {
+                $plantToRegional[$pk] = $u->regional_kode;
+            }
+        }
+
+        $filterRegional = strtoupper(trim((string) $request->query('regional_kode', '')));
+        $filterPlant = strtoupper(trim((string) $request->query('plant', '')));
+        $filterSdmType = strtolower(trim((string) $request->query('sdm_type', 'all')));
+        $filterJlBucket = strtolower(trim((string) $request->query('job_level_bucket', '')));
+        $filterBodLevel = trim((string) $request->query('bod_level', ''));
+        $filterJobGroup = trim((string) $request->query('job_group', ''));
+
+        // Kumpulkan semua area_kode HRIS yang cocok dengan plant / regional target
+        $reverseMap = [];
+        foreach ($plantGroupMap as $areaKode => $targetPlant) {
+            $reverseMap[$targetPlant][] = $areaKode;
+        }
+
+        $allowedTargetPlants = [];
+        if ($filterPlant !== '' && $filterPlant !== '-') {
+            $allowedTargetPlants = [$filterPlant];
+        } elseif ($filterRegional !== '') {
+            foreach ($plantToRegional as $pk => $rk) {
+                if (strtoupper($rk) === $filterRegional) {
+                    $allowedTargetPlants[] = $pk;
+                }
+            }
+        } else {
+            $allowedTargetPlants = array_keys($plantToRegional);
+        }
+
+        $allowedAreaKodes = [];
+        foreach ($allowedTargetPlants as $tp) {
+            $allowedAreaKodes[] = $tp;
+            if (!empty($reverseMap[$tp])) {
+                foreach ($reverseMap[$tp] as $ak) {
+                    $allowedAreaKodes[] = $ak;
+                }
+            }
+        }
+        $allowedAreaKodes = array_values(array_unique($allowedAreaKodes));
+
+        if (empty($allowedAreaKodes)) {
+            return response()->json(['employees' => [], 'total' => 0]);
+        }
+
+        $query = $this->baseHrisPegawaiQuery()
+            ->select([
+                'nik',
+                'nama',
+                'jabatan',
+                'kelompok_jabatan',
+                'area',
+                'area_kode',
+                'kelompok_pegawai_kode',
+                'kategori_jabatan_kode',
+                'status_pegawai',
+            ])
+            ->whereIn(DB::raw('UPPER(TRIM(area_kode))'), $allowedAreaKodes);
+
+        // Filter Tetap / Tidak Tetap
+        if ($filterSdmType === 'tetap') {
+            $query->whereIn('kelompok_pegawai_kode', ['1', '2', '6']);
+        } elseif ($filterSdmType === 'tidak_tetap') {
+            $query->whereRaw("UPPER(TRIM(kelompok_pegawai_kode)) IN ('3', '4', '8', 'H')");
+        } else {
+            $query->where(function ($q) {
+                $q->whereIn('kelompok_pegawai_kode', ['1', '2', '6'])
+                  ->orWhereRaw("UPPER(TRIM(kelompok_pegawai_kode)) IN ('3', '4', '8', 'H')");
+            });
+        }
+
+        // Filter Job Level bucket (Tab 2)
+        if ($filterJlBucket !== '' && $filterJlBucket !== 'total') {
+            if (in_array($filterJlBucket, ['karpim_bod1', 'karpim_bod2', 'karpim_bod3', 'karpel_bod4', 'karpel_bod5', 'karpel_bod6'], true)) {
+                $bodTarget = strtoupper(str_replace(['karpim_', 'karpel_'], '', $filterJlBucket));
+                $bodTarget = str_replace('BOD', 'BOD-', $bodTarget);
+                $query->whereIn('kelompok_pegawai_kode', ['1', '2', '6'])
+                      ->whereRaw("LOWER(TRIM(status_pegawai)) != 'mbt'")
+                      ->whereRaw("UPPER(TRIM(COALESCE(kategori_jabatan_kode, ''))) = ?", [$bodTarget]);
+            } elseif ($filterJlBucket === 'karpim_mbt') {
+                $query->whereIn('kelompok_pegawai_kode', ['2', '6'])
+                      ->whereRaw("LOWER(TRIM(status_pegawai)) = 'mbt'");
+            } elseif ($filterJlBucket === 'karpel_mbt') {
+                $query->where('kelompok_pegawai_kode', '1')
+                      ->whereRaw("LOWER(TRIM(status_pegawai)) = 'mbt'");
+            } elseif ($filterJlBucket === 'tidak_tetap') {
+                $query->whereRaw("UPPER(TRIM(kelompok_pegawai_kode)) IN ('3', '4', '8', 'H')");
+            } elseif ($filterJlBucket === 'lainnya') {
+                $query->whereIn('kelompok_pegawai_kode', ['1', '2', '6'])
+                      ->whereRaw("LOWER(TRIM(status_pegawai)) != 'mbt'")
+                      ->whereRaw("UPPER(TRIM(COALESCE(kategori_jabatan_kode, ''))) NOT IN ('BOD-1', 'BOD-2', 'BOD-3', 'BOD-4', 'BOD-5', 'BOD-6')");
+            }
+        }
+
+        // Filter BOD Level & Job Group (Tab 3)
+        $validBods = ['BOC', 'BOD', 'BOM', 'BOD-1', 'BOD-2', 'BOD-3', 'BOD-4', 'BOD-5', 'BOD-6'];
+        if ($filterBodLevel !== '') {
+            if (strcasecmp($filterBodLevel, 'Lainnya') === 0) {
+                $query->whereRaw("UPPER(TRIM(COALESCE(kategori_jabatan_kode, ''))) NOT IN ('BOC', 'BOD', 'BOM', 'BOD-1', 'BOD-2', 'BOD-3', 'BOD-4', 'BOD-5', 'BOD-6')");
+            } elseif (in_array(strtoupper($filterBodLevel), $validBods, true)) {
+                $query->whereRaw("UPPER(TRIM(COALESCE(kategori_jabatan_kode, ''))) = ?", [strtoupper($filterBodLevel)]);
+            }
+        }
+
+        if ($filterJobGroup !== '') {
+            if ($filterJobGroup === '-') {
+                $query->whereRaw("(kelompok_jabatan IS NULL OR TRIM(kelompok_jabatan) IN ('', '-'))");
+            } else {
+                $query->whereRaw("UPPER(TRIM(COALESCE(kelompok_jabatan, ''))) = ?", [strtoupper($filterJobGroup)]);
+            }
+        }
+
+        $rows = $query->orderBy('nama')->get();
+
+        $employees = $rows->map(function ($r) {
+            $isTetap = in_array((string) $r->kelompok_pegawai_kode, ['1', '2', '6'], true);
+            $jabatan = trim((string) ($r->jabatan ?? ''));
+            if ($jabatan === '' || $jabatan === '-') {
+                $jabatan = trim((string) ($r->kelompok_jabatan ?? '-'));
+            }
+            $unitKerja = trim((string) ($r->area ?? ''));
+            if ($unitKerja === '') {
+                $unitKerja = trim((string) ($r->area_kode ?? '-'));
+            }
+
+            return [
+                'nik' => $r->nik ?: '-',
+                'nama' => $r->nama ?: '-',
+                'jabatan' => $jabatan ?: '-',
+                'unit_kerja' => $unitKerja ?: '-',
+                'area_kode' => $r->area_kode ?: '-',
+                'status' => $isTetap ? 'Tetap' : 'Tidak Tetap',
+            ];
+        })->values();
+
+        return response()->json([
+            'employees' => $employees,
+            'total' => $employees->count(),
+        ]);
+    }
+
+    /**
+     * Ambil agregasi SDM aktif & penugasan dari database HRIS (tabel pegawai),
+     * dipetakan melalui tabel ref_plant_group (area_kode -> group_id),
+     * sekaligus menyusun matriks sebaran BOD Level & Job Group per regional.
+     */
+    private function getHrisSdmData(array $plantToRegional = []): array
+    {
+        $plantGroupMap = $this->buildPlantGroupMap();
+
+        $rows = $this->baseHrisPegawaiQuery()
             ->selectRaw("
                 UPPER(TRIM(area_kode)) as area_kode,
                 UPPER(TRIM(COALESCE(kategori_jabatan_kode, ''))) as bod_raw,
@@ -271,12 +437,6 @@ class ProfilRegionalController extends Controller
                 SUM(CASE WHEN kelompok_pegawai_kode IN ('1', '2', '6') AND LOWER(TRIM(status_pegawai)) != 'mbt' AND UPPER(TRIM(COALESCE(kategori_jabatan_kode, ''))) = 'BOD-6' THEN 1 ELSE 0 END) as jl_karpel_bod6,
                 SUM(CASE WHEN kelompok_pegawai_kode = '1' AND LOWER(TRIM(status_pegawai)) = 'mbt' THEN 1 ELSE 0 END) as jl_karpel_mbt
             ")
-            ->whereRaw("LOWER(TRIM(status_pegawai)) IN ('aktif', 'mbt')")
-            ->whereNotNull('regional_grup_kode')
-            ->whereRaw("TRIM(regional_grup_kode) != ''")
-            ->whereRaw("(penugasan_mutasi_ke IS NULL OR TRIM(penugasan_mutasi_ke) = '')")
-            ->whereNotNull('area_kode')
-            ->where('area_kode', '!=', '')
             ->groupByRaw("
                 UPPER(TRIM(area_kode)),
                 UPPER(TRIM(COALESCE(kategori_jabatan_kode, ''))),
