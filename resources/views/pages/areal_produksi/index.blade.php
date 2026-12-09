@@ -1299,8 +1299,15 @@
 
         <!-- Tabel Perbandingan Produksi & Protas Per Regional -->
         <div class="dark-card p-5">
-            <div class="text-xs font-extrabold uppercase text-slate-200 tracking-wider mb-3">
-                Tabel Perbandingan Produksi &amp; Protas Per Regional
+            <div class="flex items-center justify-between gap-3 flex-wrap mb-3">
+                <div class="text-xs font-extrabold uppercase text-slate-200 tracking-wider">
+                    Tabel Perbandingan Produksi &amp; Protas Per Regional
+                </div>
+                <a href="{{ route('arealproduksi_repl.export_regional_excel', ['tahun' => $tahunSelected, 'bulan' => $bulanSelected, 'mode_periode' => $modePeriode]) }}"
+                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white shadow-sm transition hover:opacity-90"
+                   style="background: #166534; text-decoration: none;">
+                    <i class="fas fa-file-excel"></i> Export Excel
+                </a>
             </div>
             <div class="overflow-x-auto custom-scroll">
                 <table class="looker-table">

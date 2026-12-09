@@ -7,6 +7,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class ArealProduksiReplController extends Controller
 {
@@ -239,6 +244,201 @@ class ArealProduksiReplController extends Controller
             'trendData',
             'rincianData'
         ));
+    }
+
+    public function exportRegionalExcel(Request $request)
+    {
+        $listTahun = Cache::remember('areal_list_tahun', 86400, function () {
+            return DB::connection('looker')->table('vw_trend_dengan_pembanding')
+                ->select('tahun')
+                ->distinct()
+                ->orderByDesc('tahun')
+                ->pluck('tahun')
+                ->toArray();
+        });
+        if (empty($listTahun)) {
+            $listTahun = [(int) date('Y')];
+        }
+
+        $listBulan = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'
+        ];
+
+        $listRegionalMaster = Cache::remember('areal_list_regional', 86400, function () {
+            return DB::connection('looker')->table('vw_trend_dengan_pembanding')
+                ->select('reg')
+                ->distinct()
+                ->orderBy('reg')
+                ->pluck('reg')
+                ->toArray();
+        });
+
+        $listKomoditi = ['KARET', 'TEH', 'ARABICA', 'ROBUSTA'];
+        $savedFilters = session('areal_filters', []);
+
+        $reqTahun = $request->has('tahun') ? (int) $request->input('tahun') : (int) ($savedFilters['tahun'] ?? $listTahun[0]);
+        $tahunSelected = in_array($reqTahun, $listTahun, true) ? $reqTahun : $listTahun[0];
+
+        $defaultBulan = Cache::remember("areal_max_bulan_{$tahunSelected}", 3600, function () use ($tahunSelected) {
+            return DB::connection('looker')->table('vw_trend_dengan_pembanding')
+                ->where('tahun', $tahunSelected)
+                ->where('produksi_real', '>', 0)
+                ->max('bulan');
+        }) ?: 11;
+
+        $reqBulan = $request->has('bulan') ? (int) $request->input('bulan') : (int) ($savedFilters['bulan'] ?? $defaultBulan);
+        $bulanSelected = ($reqBulan >= 1 && $reqBulan <= 12) ? $reqBulan : $defaultBulan;
+
+        $reqMode = (string) $request->input('mode_periode', $savedFilters['mode_periode'] ?? 'sd');
+        $modePeriode = in_array($reqMode, ['sd', 'bulan_ini'], true) ? $reqMode : 'sd';
+
+        $summaryData = $this->getSummaryData($tahunSelected, $bulanSelected, $listKomoditi, $listRegionalMaster, $modePeriode);
+        $tabelRegional = $summaryData['tabelRegional'];
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Produksi & Protas Regional');
+
+        $modeLabel = $modePeriode === 'sd' ? 's.d. Bulan' : 'Bulan Ini';
+        $bulanNama = $listBulan[$bulanSelected] ?? $bulanSelected;
+
+        $sheet->setCellValue('A1', 'TABEL PERBANDINGAN PRODUKSI & PROTAS PER REGIONAL');
+        $sheet->mergeCells('A1:M1');
+        $sheet->getStyle('A1')->applyFromArray([
+            'font' => ['bold' => true, 'size' => 13, 'color' => ['rgb' => '1E3A8A']],
+            'alignment' => ['vertical' => Alignment::VERTICAL_CENTER],
+        ]);
+        $sheet->getRowDimension(1)->setRowHeight(24);
+
+        $sheet->setCellValue('A2', "Periode: {$modeLabel} {$bulanNama} {$tahunSelected}");
+        $sheet->mergeCells('A2:M2');
+        $sheet->getStyle('A2')->applyFromArray([
+            'font' => ['italic' => true, 'size' => 10, 'color' => ['rgb' => '475569']],
+        ]);
+
+        // Headers (Row 4 & Row 5)
+        $sheet->setCellValue('A4', 'Komoditi');
+        $sheet->mergeCells('A4:A5');
+        $sheet->setCellValue('B4', 'Reg');
+        $sheet->mergeCells('B4:B5');
+        $sheet->setCellValue('C4', 'Luas Areal (Ha)');
+        $sheet->mergeCells('C4:C5');
+        $sheet->setCellValue('D4', 'Produksi (Ton)');
+        $sheet->mergeCells('D4:H4');
+        $sheet->setCellValue('I4', 'Produktivitas (Kg/Ha)');
+        $sheet->mergeCells('I4:M4');
+
+        $subHeaders = [
+            'D5' => 'Tahun Lalu', 'E5' => 'RKAP', 'F5' => 'Realisasi', 'G5' => '%_TL', 'H5' => '%_RKAP',
+            'I5' => 'Tahun Lalu', 'J5' => 'RKAP', 'K5' => 'Realisasi', 'L5' => '%_TL', 'M5' => '%_RKAP',
+        ];
+        foreach ($subHeaders as $cell => $label) {
+            $sheet->setCellValue($cell, $label);
+        }
+
+        $sheet->getStyle('A4:M5')->applyFromArray([
+            'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF'], 'size' => 10],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1E3A8A']],
+            'alignment' => [
+                'horizontal' => Alignment::HORIZONTAL_CENTER,
+                'vertical' => Alignment::VERTICAL_CENTER,
+            ],
+            'borders' => [
+                'allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => '1E40AF']],
+            ],
+        ]);
+        $sheet->getRowDimension(4)->setRowHeight(22);
+        $sheet->getRowDimension(5)->setRowHeight(22);
+
+        $rowNum = 6;
+        foreach ($listKomoditi as $idx => $comm) {
+            $group = $tabelRegional[$comm] ?? ['rows' => [], 'total' => null];
+            $startRow = $rowNum;
+
+            foreach ($group['rows'] as $row) {
+                $sheet->setCellValue("B{$rowNum}", $row['reg']);
+                $sheet->setCellValue("C{$rowNum}", (float) $row['luas_real']);
+                $sheet->setCellValue("D{$rowNum}", (float) $row['prod_thn_lalu_ton']);
+                $sheet->setCellValue("E{$rowNum}", (float) $row['prod_rkap_ton']);
+                $sheet->setCellValue("F{$rowNum}", (float) $row['prod_real_ton']);
+                $sheet->setCellValue("G{$rowNum}", ((float) $row['pct_tl']) / 100);
+                $sheet->setCellValue("H{$rowNum}", ((float) $row['pct_rkap']) / 100);
+                $sheet->setCellValue("I{$rowNum}", (float) $row['protas_thn_lalu']);
+                $sheet->setCellValue("J{$rowNum}", (float) $row['protas_rkap']);
+                $sheet->setCellValue("K{$rowNum}", (float) $row['protas_real']);
+                $sheet->setCellValue("L{$rowNum}", ((float) $row['protas_pct_tl']) / 100);
+                $sheet->setCellValue("M{$rowNum}", ((float) $row['protas_pct_rkap']) / 100);
+                $rowNum++;
+            }
+
+            // Total Row
+            $tot = $group['total'];
+            if ($tot) {
+                $sheet->setCellValue("B{$rowNum}", 'Total');
+                $sheet->setCellValue("C{$rowNum}", (float) $tot['luas_real']);
+                $sheet->setCellValue("D{$rowNum}", (float) $tot['prod_thn_lalu_ton']);
+                $sheet->setCellValue("E{$rowNum}", (float) $tot['prod_rkap_ton']);
+                $sheet->setCellValue("F{$rowNum}", (float) $tot['prod_real_ton']);
+                $sheet->setCellValue("G{$rowNum}", ((float) $tot['pct_tl']) / 100);
+                $sheet->setCellValue("H{$rowNum}", ((float) $tot['pct_rkap']) / 100);
+                $sheet->setCellValue("I{$rowNum}", (float) $tot['protas_thn_lalu']);
+                $sheet->setCellValue("J{$rowNum}", (float) $tot['protas_rkap']);
+                $sheet->setCellValue("K{$rowNum}", (float) $tot['protas_real']);
+                $sheet->setCellValue("L{$rowNum}", ((float) $tot['protas_pct_tl']) / 100);
+                $sheet->setCellValue("M{$rowNum}", ((float) $tot['protas_pct_rkap']) / 100);
+                $sheet->getStyle("B{$rowNum}:M{$rowNum}")->applyFromArray([
+                    'font' => ['bold' => true],
+                    'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'EFF6FF']],
+                ]);
+                $rowNum++;
+            }
+
+            $endRow = $rowNum - 1;
+            if ($endRow >= $startRow) {
+                $sheet->setCellValue("A{$startRow}", ($idx + 1) . ". {$comm}");
+                if ($endRow > $startRow) {
+                    $sheet->mergeCells("A{$startRow}:A{$endRow}");
+                }
+                $sheet->getStyle("A{$startRow}:A{$endRow}")->applyFromArray([
+                    'font' => ['bold' => true],
+                    'alignment' => [
+                        'horizontal' => Alignment::HORIZONTAL_LEFT,
+                        'vertical' => Alignment::VERTICAL_CENTER,
+                    ],
+                ]);
+            }
+        }
+
+        $lastRow = $rowNum - 1;
+        if ($lastRow >= 6) {
+            $sheet->getStyle("A6:M{$lastRow}")->applyFromArray([
+                'borders' => [
+                    'allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'CBD5E1']],
+                ],
+                'alignment' => ['vertical' => Alignment::VERTICAL_CENTER],
+            ]);
+            $sheet->getStyle("B6:B{$lastRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle("C6:F{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.00');
+            $sheet->getStyle("I6:K{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.00');
+            $sheet->getStyle("G6:H{$lastRow}")->getNumberFormat()->setFormatCode('0%');
+            $sheet->getStyle("L6:M{$lastRow}")->getNumberFormat()->setFormatCode('0%');
+        }
+
+        foreach (range('A', 'M') as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+        $sheet->freezePane('C6');
+
+        $filename = "Produksi_Protas_Regional_{$tahunSelected}_{$bulanSelected}_" . date('Ymd_His') . '.xlsx';
+
+        return response()->streamDownload(function () use ($spreadsheet) {
+            $writer = new Xlsx($spreadsheet);
+            $writer->save('php://output');
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
     }
 
     /**

@@ -3,6 +3,7 @@
 @section('title', 'Profil Regional')
 
 @section('styles')
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
         html,
         body {
@@ -1045,7 +1046,12 @@
                 <div class="pr-section-card">
                     <div class="pr-section-title">
                         <span style="color: #166534;"><i class="fas fa-table mr-2"></i>Rekapitulasi Profil Seluruh Regional &amp; Head Office</span>
-                        <span class="text-xs font-normal text-gray-500">Klik baris regional untuk melihat rincian per kebun (kolom lengkap)</span>
+                        <div class="flex items-center gap-3 flex-wrap">
+                            <span class="text-xs font-normal text-gray-500">Klik baris regional untuk melihat rincian per kebun (kolom lengkap)</span>
+                            <a href="{{ route('profil_regional.export_excel') }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white shadow-sm transition hover:opacity-90" style="background: #166534; text-decoration: none;">
+                                <i class="fas fa-file-excel"></i> Export Excel
+                            </a>
+                        </div>
                     </div>
                     <div class="pr-table-wrap">
                         <table class="pr-table">
@@ -1238,10 +1244,16 @@
                                 Klik pada masing-masing card di bawah untuk melihat rincian per unit kebun ({{ $t['unit_count'] }} unit tercatat).
                             </p>
                         </div>
+                        <button type="button" id="btnToggleRegCards-{{ $tab['kode'] }}"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 shadow-sm transition"
+                                onclick="toggleRegionalCards('{{ $tab['kode'] }}')">
+                            <i class="fas fa-chevron-up" id="iconToggleRegCards-{{ $tab['kode'] }}"></i>
+                            <span id="textToggleRegCards-{{ $tab['kode'] }}">Sembunyikan Card</span>
+                        </button>
                     </div>
 
                     <!-- 3 Card Utama -->
-                    <div class="pr-cards-grid">
+                    <div id="regCardsGrid-{{ $tab['kode'] }}" class="pr-cards-grid">
                         <!-- Card Luas Areal -->
                         <div class="pr-metric-card card-luas" onclick="openRegionalModal('{{ $tab['kode'] }}', 'luas')">
                             <div>
@@ -1360,6 +1372,39 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- Peta Batas Kebun Regional (GeoJSON dari KML) -->
+                    <div class="pr-section-card" style="margin-top: 20px;">
+                        <div class="pr-section-title" style="margin-bottom: 12px;">
+                            <div class="flex items-center gap-2.5">
+                                <span style="color: #166534;"><i class="fas fa-map-marked-alt mr-1.5"></i>Peta Batas Kebun — {{ $tab['nama'] }}</span>
+                                <span id="regMapBadge-{{ $tab['kode'] }}" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">Memuat...</span>
+                            </div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                @if ($tab['kode'] === 'REG5')
+                                    <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 mr-2">
+                                        <span class="inline-block w-3 h-3 rounded-sm" style="background:#0284c7;"></span> Ex Reg 4
+                                        <span class="inline-block w-3 h-3 rounded-sm ml-2" style="background:#16a34a;"></span> Reg 5
+                                    </span>
+                                @endif
+                                <button type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition" onclick="resetRegionalMapZoom('{{ $tab['kode'] }}')">
+                                    <i class="fas fa-compress-arrows-alt mr-1"></i> Reset Zoom
+                                </button>
+                                <button type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-emerald-700 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition" onclick="toggleRegionalMapCard('{{ $tab['kode'] }}')">
+                                    <i class="fas fa-chevron-up mr-1" id="iconToggleRegMap-{{ $tab['kode'] }}"></i>
+                                    <span id="textToggleRegMap-{{ $tab['kode'] }}">Sembunyikan Peta</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="regMapBody-{{ $tab['kode'] }}" class="relative">
+                            <div id="regMap-{{ $tab['kode'] }}" style="height: 460px; width: 100%; border-radius: 12px; border: 1px solid #cbd5e1; z-index: 1;"></div>
+                            <div id="regMapLoader-{{ $tab['kode'] }}" class="absolute inset-0 flex items-center justify-center bg-slate-50/85 rounded-xl z-[2]">
+                                <div class="text-sm font-semibold text-emerald-800">
+                                    <i class="fas fa-spinner fa-spin mr-2"></i>Memuat peta batas kebun {{ $tab['nama'] }}...
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </section>
             @endforeach
         </main>
@@ -1471,6 +1516,7 @@
 @endsection
 
 @section('scripts')
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script>
         const ALL_GROUPS = @json($allGroups);
@@ -1505,6 +1551,9 @@
                 panel.style.display = (panel.id === 'tab-panel-' + tabKode) ? 'block' : 'none';
             });
             window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (tabKode !== 'SUMMARY') {
+                loadRegionalMap(tabKode);
+            }
         }
 
         document.querySelectorAll('.pr-tab-btn').forEach(btn => {
@@ -2728,6 +2777,200 @@
                 }
             });
         });
+
+        // Peta Batas Kebun per Regional (Leaflet + GeoJSON)
+        const regionalMaps = {};
+        const regionalGeoLayers = {};
+
+        async function loadRegionalMap(kode) {
+            const container = document.getElementById(`regMap-${kode}`);
+            if (!container) return;
+
+            if (regionalMaps[kode]) {
+                setTimeout(() => {
+                    regionalMaps[kode].invalidateSize();
+                    if (regionalGeoLayers[kode]) {
+                        const bounds = regionalGeoLayers[kode].getBounds();
+                        if (bounds.isValid()) regionalMaps[kode].fitBounds(bounds, { padding: [20, 20] });
+                    }
+                }, 80);
+                return;
+            }
+
+            const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 18,
+                attribution: '&copy; OpenStreetMap'
+            });
+            const satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                maxZoom: 18,
+                attribution: '&copy; Esri'
+            });
+
+            const map = L.map(container, {
+                center: [-2.5, 117.0],
+                zoom: 5,
+                layers: [satLayer]
+            });
+            L.control.layers({ 'Satelit': satLayer, 'Peta Jalan': osmLayer }, null, { position: 'topright' }).addTo(map);
+            regionalMaps[kode] = map;
+
+            const loader = document.getElementById(`regMapLoader-${kode}`);
+            const badge = document.getElementById(`regMapBadge-${kode}`);
+
+            try {
+                const url = `{{ asset('geojson/profil_regional') }}/${kode}.geojson`;
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const geojson = await res.json();
+
+                const KEBUN_PALETTE = [
+                    '#16a34a', '#2563eb', '#d97706', '#dc2626', '#9333ea',
+                    '#0891b2', '#db2777', '#65a30d', '#ea580c', '#4f46e5',
+                    '#0d9488', '#ca8a04', '#e11d48', '#0284c7', '#7c3aed',
+                    '#059669', '#f59e0b', '#be123c', '#0369a1', '#15803d'
+                ];
+                const kebunColorMap = {};
+                let kebunColorIdx = 0;
+                (geojson.features || []).forEach(f => {
+                    const key = (f?.properties?.NMKBN || '-').trim().toUpperCase();
+                    if (!kebunColorMap[key]) {
+                        kebunColorMap[key] = KEBUN_PALETTE[kebunColorIdx % KEBUN_PALETTE.length];
+                        kebunColorIdx++;
+                    }
+                });
+
+                const kebunBoundsMap = {};
+                let selectedKebun = null;
+
+                const layer = L.geoJSON(geojson, {
+                    style: (feature) => {
+                        const key = (feature?.properties?.NMKBN || '-').trim().toUpperCase();
+                        const fill = kebunColorMap[key] || '#16a34a';
+                        const isSelected = selectedKebun && key === selectedKebun;
+                        const isDimmed = selectedKebun && key !== selectedKebun;
+                        return {
+                            color: isSelected ? '#fde047' : '#ffffff',
+                            weight: isSelected ? 3 : 1.8,
+                            opacity: isDimmed ? 0.5 : 0.95,
+                            fillColor: fill,
+                            fillOpacity: isSelected ? 0.65 : (isDimmed ? 0.18 : 0.45)
+                        };
+                    },
+                    onEachFeature: (feature, lyr) => {
+                        const p = feature.properties || {};
+                        const namaKebun = p.NMKBN || '-';
+                        const key = namaKebun.trim().toUpperCase();
+                        const namaReg = p.source_reg || p.NMREG || kode;
+                        const luasHa = p.LUAS_HA !== undefined ? `${fmtDec(p.LUAS_HA)} Ha` : '-';
+                        const tgl = p.TGL_SURV || '-';
+
+                        if (lyr.getBounds && lyr.getBounds().isValid()) {
+                            if (!kebunBoundsMap[key]) {
+                                kebunBoundsMap[key] = L.latLngBounds(lyr.getBounds());
+                            } else {
+                                kebunBoundsMap[key].extend(lyr.getBounds());
+                            }
+                        }
+
+                        lyr.bindTooltip(`<strong>${namaKebun}</strong>`, {
+                            sticky: true
+                        });
+                        lyr.bindPopup(`
+                            <div style="min-width: 170px; font-family: inherit;">
+                                <div style="font-weight: 800; font-size: 13px; color: #14532d;">${namaKebun}</div>
+                                <div style="font-size: 11px; color: #64748b; margin-top: 2px;">${namaReg}</div>
+                            </div>
+                        `);
+
+                        lyr.on('mouseover', function () {
+                            if (selectedKebun !== key) {
+                                this.setStyle({ fillOpacity: 0.62, weight: 3 });
+                            }
+                        });
+                        lyr.on('mouseout', function () {
+                            layer.resetStyle(this);
+                        });
+                        lyr.on('click', function () {
+                            selectedKebun = key;
+                            layer.setStyle(layer.options.style);
+                            const targetBounds = kebunBoundsMap[key] || (this.getBounds ? this.getBounds() : null);
+                            if (targetBounds && targetBounds.isValid()) {
+                                map.fitBounds(targetBounds, { padding: [36, 36], maxZoom: 15, animate: true });
+                            }
+                        });
+                    }
+                }).addTo(map);
+                layer._resetKebunFocus = () => {
+                    selectedKebun = null;
+                    layer.setStyle(layer.options.style);
+                    map.closePopup();
+                };
+
+                regionalGeoLayers[kode] = layer;
+                const count = (geojson.features || []).length;
+                if (badge) badge.textContent = `${count} Poligon Kebun`;
+
+                const bounds = layer.getBounds();
+                if (bounds.isValid()) {
+                    setTimeout(() => {
+                        map.invalidateSize();
+                        map.fitBounds(bounds, { padding: [20, 20] });
+                    }, 80);
+                }
+                if (loader) loader.style.display = 'none';
+            } catch (err) {
+                if (badge) badge.textContent = 'Gagal memuat';
+                if (loader) {
+                    loader.innerHTML = `<div class="text-sm font-semibold text-red-600">Gagal memuat peta (${err.message}).</div>`;
+                }
+            }
+        }
+
+        function resetRegionalMapZoom(kode) {
+            const map = regionalMaps[kode];
+            const layer = regionalGeoLayers[kode];
+            if (map && layer) {
+                if (typeof layer._resetKebunFocus === 'function') {
+                    layer._resetKebunFocus();
+                }
+                const bounds = layer.getBounds();
+                if (bounds.isValid()) map.fitBounds(bounds, { padding: [20, 20], animate: true });
+            }
+        }
+
+        function toggleRegionalCards(kode) {
+            const grid = document.getElementById(`regCardsGrid-${kode}`);
+            const icon = document.getElementById(`iconToggleRegCards-${kode}`);
+            const text = document.getElementById(`textToggleRegCards-${kode}`);
+            const mapEl = document.getElementById(`regMap-${kode}`);
+            if (!grid) return;
+
+            const isHidden = grid.style.display === 'none';
+            grid.style.display = isHidden ? 'grid' : 'none';
+            if (icon) icon.className = isHidden ? 'fas fa-chevron-up' : 'fas fa-chevron-down';
+            if (text) text.textContent = isHidden ? 'Sembunyikan Card' : 'Tampilkan Card';
+            if (mapEl) mapEl.style.height = isHidden ? '460px' : '580px';
+
+            if (regionalMaps[kode]) {
+                setTimeout(() => regionalMaps[kode].invalidateSize(), 100);
+            }
+        }
+
+        function toggleRegionalMapCard(kode) {
+            const body = document.getElementById(`regMapBody-${kode}`);
+            const icon = document.getElementById(`iconToggleRegMap-${kode}`);
+            const text = document.getElementById(`textToggleRegMap-${kode}`);
+            if (!body) return;
+
+            const isHidden = body.style.display === 'none';
+            body.style.display = isHidden ? 'block' : 'none';
+            if (icon) icon.className = isHidden ? 'fas fa-chevron-up mr-1' : 'fas fa-chevron-down mr-1';
+            if (text) text.textContent = isHidden ? 'Sembunyikan Peta' : 'Tampilkan Peta';
+
+            if (isHidden && regionalMaps[kode]) {
+                setTimeout(() => regionalMaps[kode].invalidateSize(), 100);
+            }
+        }
     </script>
 @endsection
 

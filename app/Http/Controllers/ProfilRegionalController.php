@@ -7,6 +7,11 @@ use App\Models\ProfilRegionalUnit;
 use App\Models\RefPlantGroup;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class ProfilRegionalController extends Controller
 {
@@ -32,6 +37,224 @@ class ProfilRegionalController extends Controller
     ];
 
     public function index(Request $request)
+    {
+        return view('pages.profil_regional', $this->buildSummaryData());
+    }
+
+    public function exportSummaryExcel()
+    {
+        $data = $this->buildSummaryData();
+        $allGroups = $data['allGroups'];
+        $grandTotals = $data['grandTotals'];
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Executive Summary');
+
+        // Title
+        $sheet->setCellValue('A1', 'REKAPITULASI PROFIL SELURUH REGIONAL & HEAD OFFICE');
+        $sheet->mergeCells('A1:T1');
+        $sheet->getStyle('A1')->applyFromArray([
+            'font' => ['bold' => true, 'size' => 13, 'color' => ['rgb' => '166534']],
+            'alignment' => ['vertical' => Alignment::VERTICAL_CENTER],
+        ]);
+        $sheet->getRowDimension(1)->setRowHeight(24);
+
+        // Grouped Headers (Row 3 & Row 4)
+        $sheet->setCellValue('A3', 'Entitas / Regional');
+        $sheet->mergeCells('A3:A4');
+        $sheet->setCellValue('B3', 'Unit');
+        $sheet->mergeCells('B3:B4');
+
+        $sheet->setCellValue('C3', 'Luas Areal (Ha)');
+        $sheet->mergeCells('C3:E3');
+        $sheet->setCellValue('F3', 'SDM (Org)');
+        $sheet->mergeCells('F3:H3');
+        $sheet->setCellValue('I3', 'SGA (Rp)');
+        $sheet->mergeCells('I3:M3');
+        $sheet->setCellValue('N3', 'Revenue (Rp)');
+        $sheet->mergeCells('N3:O3');
+
+        $sheet->setCellValue('P3', 'L/R');
+        $sheet->mergeCells('P3:P4');
+
+        $sheet->setCellValue('Q3', 'HPP');
+        $sheet->mergeCells('Q3:T3');
+
+        $subHeaders = [
+            'C4' => 'Awal', 'D4' => 'Mutasi', 'E4' => 'Pasca',
+            'F4' => 'Tetap', 'G4' => 'Tidak Tetap', 'H4' => 'Total',
+            'I4' => 'P. Cost', 'J4' => 'Non P. Cost', 'K4' => 'Total', 'L4' => 'RKAP', 'M4' => '% vs RKAP',
+            'N4' => 'Revenue', 'O4' => '% SGA vs Rev',
+            'Q4' => 'KARET', 'R4' => 'TEH', 'S4' => 'ARABICA', 'T4' => 'ROBUSTA',
+        ];
+        foreach ($subHeaders as $cell => $label) {
+            $sheet->setCellValue($cell, $label);
+        }
+
+        $headerStyle = [
+            'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF'], 'size' => 10],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '166534']],
+            'alignment' => [
+                'horizontal' => Alignment::HORIZONTAL_CENTER,
+                'vertical' => Alignment::VERTICAL_CENTER,
+            ],
+            'borders' => [
+                'allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => '14532D']],
+            ],
+        ];
+        $sheet->getStyle('A3:T4')->applyFromArray($headerStyle);
+        $sheet->getRowDimension(3)->setRowHeight(22);
+        $sheet->getRowDimension(4)->setRowHeight(22);
+
+        // Data rows
+        $rowNum = 5;
+        foreach ($allGroups as $grp) {
+            $t = $grp['totals'];
+            $pctRkap = $t['sga_rkap'] > 0 ? ($t['sga_jml'] / $t['sga_rkap']) : 0;
+            $pctRev = $t['revenue'] > 0 ? ($t['sga_jml'] / $t['revenue']) : 0;
+
+            $sheet->setCellValue("A{$rowNum}", $grp['nama']);
+            $sheet->setCellValue("B{$rowNum}", $t['unit_count']);
+            $sheet->setCellValue("C{$rowNum}", $t['luas_awal']);
+            $sheet->setCellValue("D{$rowNum}", $t['mutasi_total']);
+            $sheet->setCellValue("E{$rowNum}", $t['luas_pasca']);
+            $sheet->setCellValue("F{$rowNum}", $t['sdm_tetap']);
+            $sheet->setCellValue("G{$rowNum}", $t['sdm_pkwt']);
+            $sheet->setCellValue("H{$rowNum}", $t['sdm_jml']);
+            $sheet->setCellValue("I{$rowNum}", $t['sga_pcost']);
+            $sheet->setCellValue("J{$rowNum}", $t['sga_non_pcost']);
+            $sheet->setCellValue("K{$rowNum}", $t['sga_jml']);
+            $sheet->setCellValue("L{$rowNum}", $t['sga_rkap']);
+            $sheet->setCellValue("M{$rowNum}", $pctRkap);
+            $sheet->setCellValue("N{$rowNum}", $t['revenue']);
+            $sheet->setCellValue("O{$rowNum}", $pctRev);
+            $sheet->setCellValue("P{$rowNum}", $t['laba_rugi']);
+            $sheet->setCellValue("Q{$rowNum}", $t['hpp_karet'] !== null ? $t['hpp_karet'] : null);
+            $sheet->setCellValue("R{$rowNum}", $t['hpp_teh'] !== null ? $t['hpp_teh'] : null);
+            $sheet->setCellValue("S{$rowNum}", $t['hpp_arabica'] !== null ? $t['hpp_arabica'] : null);
+            $sheet->setCellValue("T{$rowNum}", $t['hpp_robusta'] !== null ? $t['hpp_robusta'] : null);
+
+            $rowNum++;
+        }
+
+        // Total row (HPP menggunakan nilai bawaan, bukan SUM)
+        $gtPctRkap = $grandTotals['sga_rkap'] > 0 ? ($grandTotals['sga_jml'] / $grandTotals['sga_rkap']) : 0;
+        $gtPctRev = $grandTotals['revenue'] > 0 ? ($grandTotals['sga_jml'] / $grandTotals['revenue']) : 0;
+
+        $sheet->setCellValue("A{$rowNum}", 'TOTAL KESELURUHAN');
+        $sheet->setCellValue("B{$rowNum}", $grandTotals['unit_count']);
+        $sheet->setCellValue("C{$rowNum}", $grandTotals['luas_awal']);
+        $sheet->setCellValue("D{$rowNum}", $grandTotals['mutasi_total']);
+        $sheet->setCellValue("E{$rowNum}", $grandTotals['luas_pasca']);
+        $sheet->setCellValue("F{$rowNum}", $grandTotals['sdm_tetap']);
+        $sheet->setCellValue("G{$rowNum}", $grandTotals['sdm_pkwt']);
+        $sheet->setCellValue("H{$rowNum}", $grandTotals['sdm_jml']);
+        $sheet->setCellValue("I{$rowNum}", $grandTotals['sga_pcost']);
+        $sheet->setCellValue("J{$rowNum}", $grandTotals['sga_non_pcost']);
+        $sheet->setCellValue("K{$rowNum}", $grandTotals['sga_jml']);
+        $sheet->setCellValue("L{$rowNum}", $grandTotals['sga_rkap']);
+        $sheet->setCellValue("M{$rowNum}", $gtPctRkap);
+        $sheet->setCellValue("N{$rowNum}", $grandTotals['revenue']);
+        $sheet->setCellValue("O{$rowNum}", $gtPctRev);
+        $sheet->setCellValue("P{$rowNum}", $grandTotals['laba_rugi']);
+        $sheet->setCellValue("Q{$rowNum}", $grandTotals['hpp_karet'] !== null ? $grandTotals['hpp_karet'] : null);
+        $sheet->setCellValue("R{$rowNum}", $grandTotals['hpp_teh'] !== null ? $grandTotals['hpp_teh'] : null);
+        $sheet->setCellValue("S{$rowNum}", $grandTotals['hpp_arabica'] !== null ? $grandTotals['hpp_arabica'] : null);
+        $sheet->setCellValue("T{$rowNum}", $grandTotals['hpp_robusta'] !== null ? $grandTotals['hpp_robusta'] : null);
+
+        // Formatting
+        $lastDataRow = $rowNum - 1;
+        $sheet->getStyle("A5:T{$rowNum}")->applyFromArray([
+            'borders' => [
+                'allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'CBD5E1']],
+            ],
+            'alignment' => ['vertical' => Alignment::VERTICAL_CENTER],
+        ]);
+        $sheet->getStyle("A{$rowNum}:T{$rowNum}")->applyFromArray([
+            'font' => ['bold' => true],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'F1F5F9']],
+        ]);
+
+        $sheet->getStyle("B5:B{$rowNum}")->getNumberFormat()->setFormatCode('#,##0');
+        $sheet->getStyle("F5:H{$rowNum}")->getNumberFormat()->setFormatCode('#,##0');
+        $sheet->getStyle("C5:E{$rowNum}")->getNumberFormat()->setFormatCode('#,##0.00');
+        $sheet->getStyle("I5:L{$rowNum}")->getNumberFormat()->setFormatCode('#,##0.00');
+        $sheet->getStyle("N5:N{$rowNum}")->getNumberFormat()->setFormatCode('#,##0.00');
+        $sheet->getStyle("P5:T{$rowNum}")->getNumberFormat()->setFormatCode('#,##0.00');
+        $sheet->getStyle("M5:M{$rowNum}")->getNumberFormat()->setFormatCode('0.00%');
+        $sheet->getStyle("O5:O{$rowNum}")->getNumberFormat()->setFormatCode('0.00%');
+        $sheet->getStyle("A5:A{$lastDataRow}")->getFont()->setBold(true);
+
+        foreach (range('A', 'T') as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+        $sheet->freezePane('B5');
+
+        // Sheet 2: Rincian Unit Kebun
+        $unitSheet = $spreadsheet->createSheet();
+        $unitSheet->setTitle('Rincian Unit Kebun');
+        $unitHeaders = [
+            'Regional', 'Kode Plant', 'Unit Kebun / Entitas',
+            'Luas Awal (Ha)', 'Mutasi PALM (Ha)', 'Mutasi SGN (Ha)', 'Total Mutasi (Ha)', 'Luas Pasca (Ha)',
+            'SDM Tetap', 'SDM Tidak Tetap', 'Jumlah SDM',
+            'SGA P. Cost (Rp)', 'SGA Non P. Cost (Rp)', 'Jumlah SGA (Rp)',
+        ];
+        foreach ($unitHeaders as $i => $h) {
+            $colLetter = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($i + 1);
+            $unitSheet->setCellValue("{$colLetter}1", $h);
+        }
+        $unitSheet->getStyle('A1:N1')->applyFromArray($headerStyle);
+        $unitSheet->getRowDimension(1)->setRowHeight(22);
+
+        $uRow = 2;
+        foreach ($allGroups as $grp) {
+            foreach ($grp['units'] as $u) {
+                $unitSheet->setCellValue("A{$uRow}", $grp['nama']);
+                $unitSheet->setCellValue("B{$uRow}", $u['plant'] ?: '-');
+                $unitSheet->setCellValue("C{$uRow}", $u['unit_kebun']);
+                $unitSheet->setCellValue("D{$uRow}", $u['luas_awal']);
+                $unitSheet->setCellValue("E{$uRow}", $u['mutasi_palm']);
+                $unitSheet->setCellValue("F{$uRow}", $u['mutasi_sgn']);
+                $unitSheet->setCellValue("G{$uRow}", $u['mutasi_total']);
+                $unitSheet->setCellValue("H{$uRow}", $u['luas_pasca']);
+                $unitSheet->setCellValue("I{$uRow}", $u['sdm_tetap']);
+                $unitSheet->setCellValue("J{$uRow}", $u['sdm_pkwt']);
+                $unitSheet->setCellValue("K{$uRow}", $u['sdm_jml']);
+                $unitSheet->setCellValue("L{$uRow}", $u['sga_pcost']);
+                $unitSheet->setCellValue("M{$uRow}", $u['sga_non_pcost']);
+                $unitSheet->setCellValue("N{$uRow}", $u['sga_jml']);
+                $uRow++;
+            }
+        }
+        if ($uRow > 2) {
+            $lastU = $uRow - 1;
+            $unitSheet->getStyle("A2:N{$lastU}")->applyFromArray([
+                'borders' => [
+                    'allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'CBD5E1']],
+                ],
+            ]);
+            $unitSheet->getStyle("D2:H{$lastU}")->getNumberFormat()->setFormatCode('#,##0.00');
+            $unitSheet->getStyle("I2:K{$lastU}")->getNumberFormat()->setFormatCode('#,##0');
+            $unitSheet->getStyle("L2:N{$lastU}")->getNumberFormat()->setFormatCode('#,##0.00');
+        }
+        foreach (range('A', 'N') as $col) {
+            $unitSheet->getColumnDimension($col)->setAutoSize(true);
+        }
+        $unitSheet->freezePane('A2');
+
+        $spreadsheet->setActiveSheetIndex(0);
+        $filename = 'Profil_Regional_' . date('Ymd_His') . '.xlsx';
+
+        return response()->streamDownload(function () use ($spreadsheet) {
+            $writer = new Xlsx($spreadsheet);
+            $writer->save('php://output');
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    private function buildSummaryData(): array
     {
         $allUnits = ProfilRegionalUnit::orderBy('urutan_regional')
             ->orderBy('id')
@@ -184,13 +407,13 @@ class ProfilRegionalController extends Controller
             'nama' => $g['nama'],
         ], $allGroups);
 
-        return view('pages.profil_regional', [
+        return [
             'grandTotals' => $grandTotals,
             'allGroups' => $allGroups,
             'regionalTabs' => $regionalTabs,
             'bodMatrix' => $hrisData['bod_matrix'],
             'bodRegionals' => $bodRegionals,
-        ]);
+        ];
     }
 
     public function manage()
