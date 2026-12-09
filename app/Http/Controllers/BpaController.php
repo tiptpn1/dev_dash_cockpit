@@ -182,7 +182,7 @@ class BpaController extends Controller
             'kebun_supported' => $kebunSupported,
             'kebun_supported_pct' => $kebunTotal > 0 ? round(($kebunSupported / $kebunTotal) * 100, 1) : 0,
             'kebun_potensial' => $kebunPotensial,
-            'kebun_potensial_pct' => $kebunTotal > 0 ? round(($kebunPotensial / $kebunTotal) * 100, 1) : 0,
+            'kebun_potensial_pct' => $kebunSupported > 0 ? round(($kebunPotensial / $kebunSupported) * 100, 1) : 0,
             'non_kebun_ho_potensial' => $nonKebunHoPotensial,
             'on_farm_total' => $onFarmTotal,
             'on_farm_potensial' => $onFarmPotensial,

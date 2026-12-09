@@ -1058,6 +1058,7 @@
                                     <th colspan="5">SGA (Rp)</th>
                                     <th colspan="2">Revenue (Rp)</th>
                                     <th rowspan="2" class="text-num" style="vertical-align: middle;">L/R</th>
+                                    <th colspan="4">HPP</th>
                                 </tr>
                                 <tr>
                                     <th class="text-num">Awal</th>
@@ -1073,6 +1074,10 @@
                                     <th class="text-num">% vs RKAP</th>
                                     <th class="text-num">Revenue</th>
                                     <th class="text-num">% SGA vs Rev</th>
+                                    <th class="text-num">KARET</th>
+                                    <th class="text-num">TEH</th>
+                                    <th class="text-num">ARABICA</th>
+                                    <th class="text-num">ROBUSTA</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -1108,6 +1113,10 @@
                                         <td class="text-num font-bold" style="color: #166534;">
                                             {{ number_format($t['laba_rugi'], 2, ',', '.') }}
                                         </td>
+                                        <td class="text-num">{{ $t['hpp_karet'] !== null ? number_format($t['hpp_karet'], 2, ',', '.') : '-' }}</td>
+                                        <td class="text-num">{{ $t['hpp_teh'] !== null ? number_format($t['hpp_teh'], 2, ',', '.') : '-' }}</td>
+                                        <td class="text-num">{{ $t['hpp_arabica'] !== null ? number_format($t['hpp_arabica'], 2, ',', '.') : '-' }}</td>
+                                        <td class="text-num">{{ $t['hpp_robusta'] !== null ? number_format($t['hpp_robusta'], 2, ',', '.') : '-' }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -1135,6 +1144,10 @@
                                     <td class="text-num" style="color: #166534;">
                                         {{ number_format($grandTotals['laba_rugi'], 2, ',', '.') }}
                                     </td>
+                                    <td class="text-num">{{ $grandTotals['hpp_karet'] !== null ? number_format($grandTotals['hpp_karet'], 2, ',', '.') : '-' }}</td>
+                                    <td class="text-num">{{ $grandTotals['hpp_teh'] !== null ? number_format($grandTotals['hpp_teh'], 2, ',', '.') : '-' }}</td>
+                                    <td class="text-num">{{ $grandTotals['hpp_arabica'] !== null ? number_format($grandTotals['hpp_arabica'], 2, ',', '.') : '-' }}</td>
+                                    <td class="text-num">{{ $grandTotals['hpp_robusta'] !== null ? number_format($grandTotals['hpp_robusta'], 2, ',', '.') : '-' }}</td>
                                 </tr>
                             </tfoot>
                         </table>

@@ -15,6 +15,10 @@ class ProfilRegionalTarget extends Model
         'revenue',
         'sga_rkap',
         'laba_rugi',
+        'hpp_karet',
+        'hpp_teh',
+        'hpp_arabica',
+        'hpp_robusta',
     ];
 
     protected $casts = [
@@ -22,6 +26,10 @@ class ProfilRegionalTarget extends Model
         'revenue' => 'float',
         'sga_rkap' => 'float',
         'laba_rugi' => 'float',
+        'hpp_karet' => 'float',
+        'hpp_teh' => 'float',
+        'hpp_arabica' => 'float',
+        'hpp_robusta' => 'float',
     ];
 }
 

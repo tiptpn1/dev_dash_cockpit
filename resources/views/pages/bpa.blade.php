@@ -358,7 +358,7 @@
                         </div>
                         <div class="bpa-kpi-label">Potensial (Perlu Pengembangan App)</div>
                         <div class="bpa-kpi-val" style="color: #c2410c;">{{ number_format($kpis['kebun_potensial_pct'], 1, ',', '.') }}%</div>
-                        <div class="bpa-kpi-sub">{{ number_format($kpis['kebun_potensial'], 0, ',', '.') }} dari {{ number_format($kpis['kebun_total'], 0, ',', '.') }} proses kebun</div>
+                        <div class="bpa-kpi-sub">{{ number_format($kpis['kebun_potensial'], 0, ',', '.') }} dari {{ number_format($kpis['kebun_supported'], 0, ',', '.') }} proses kebun</div>
                     </div>
                 </div>
 

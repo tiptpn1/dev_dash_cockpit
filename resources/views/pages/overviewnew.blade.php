@@ -4,21 +4,21 @@
     @php
         $evoUser = Auth::guard('custom')->user();
         $evoUsername = strtolower($evoUser->username ?? '');
-        $isRegionalUser = in_array($evoUsername, ['regional1', 'regional2', 'regional3', 'regional5', 'regional7', 'regional8']) 
+        $isRegionalUser = in_array($evoUsername, ['regional1', 'regional2', 'regional3', 'regional5', 'regional7', 'regional8'])
             || str_starts_with($evoUsername, 'regional');
     @endphp
 
     @if(!$isRegionalUser && !session('evo_intro_played'))
-    <div class="d-flex flex-column align-items-center">
-        <div id="imagePopup" class="popup">
-            <img src="{{ asset('halo_evo.gif') }}" alt="Hello" class="popup-image">
-            <div id="typing-text" class="typing"></div>
-            <button id="playButton" class="btn btn-light mt-3" style="display: none;">Play Greeting</button>
+        <div class="d-flex flex-column align-items-center">
+            <!-- <div id="imagePopup" class="popup">
+                        <img src="{{ asset('halo_evo.gif') }}" alt="Hello" class="popup-image">
+                        <div id="typing-text" class="typing"></div>
+                        <button id="playButton" class="btn btn-light mt-3" style="display: none;">Play Greeting</button>
+                    </div> -->
+            <!-- <audio id="greeting">
+                            <source src="{{ asset('greeting.mp3') }}" type="audio/mpeg">
+                        </audio> -->
         </div>
-        <audio id="greeting">
-            <source src="{{ asset('greeting.mp3') }}" type="audio/mpeg">
-        </audio>
-    </div>
     @endif
 
 
@@ -28,8 +28,8 @@
         <iframe src="https://datastudio.google.com/embed/reporting/5f710467-cdb8-4a8a-9c19-dd3ca21f1960/page/oyNLE"
             frameborder="0" style="border:0" allowfullscreen></iframe>
         <!-- <iframe src="https://datastudio.google.com/embed/reporting/1911c9d7-c7cf-4c04-a441-2739b62200a0/page/oyNLE"
-                        frameborder="0" style="border:0" allowfullscreen
-                        sandbox="allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe> -->
+                                frameborder="0" style="border:0" allowfullscreen
+                                sandbox="allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe> -->
     </div>
 
     <style>
@@ -127,36 +127,36 @@
     </style>
 
     @if(!$isRegionalUser && !session('evo_intro_played'))
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const audio = document.getElementById('greeting');
-            const playButton = document.getElementById('playButton');
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const audio = document.getElementById('greeting');
+                const playButton = document.getElementById('playButton');
 
-            // Automatically trigger click after a short delay
-            setTimeout(function () {
-                playButton.click();
-            }, 1000);
+                // Automatically trigger click after a short delay
+                setTimeout(function () {
+                    playButton.click();
+                }, 1000);
 
-            playButton.addEventListener('click', function () {
-                audio.play().catch(function (error) {
-                    console.log("Audio playback failed:", error);
+                playButton.addEventListener('click', function () {
+                    audio.play().catch(function (error) {
+                        console.log("Audio playback failed:", error);
+                    });
                 });
+
+                // Typing effect
+                const text = "Hallo, Selamat datang di AGRINAV PTPN I. Saya EVO siap membantu Anda!";
+                const typingElement = document.getElementById('typing-text');
+                typingElement.innerHTML = `<span class="typing-animation">${text}</span>`;
+
+                // Hide popup after delay (perpanjang durasi sebelum overview penuh tampil)
+                setTimeout(function () {
+                    document.getElementById('imagePopup').style.display = 'none';
+                }, 10000);
             });
-
-            // Typing effect
-            const text = "Hallo, Selamat datang di AGRINAV PTPN I. Saya EVO siap membantu Anda!";
-            const typingElement = document.getElementById('typing-text');
-            typingElement.innerHTML = `<span class="typing-animation">${text}</span>`;
-
-            // Hide popup after delay (perpanjang durasi sebelum overview penuh tampil)
-            setTimeout(function () {
-                document.getElementById('imagePopup').style.display = 'none';
-            }, 10000);
-        });
-    </script>
-    @php
-        session(['evo_intro_played' => true]);
-    @endphp
+        </script>
+        @php
+            session(['evo_intro_played' => true]);
+        @endphp
     @endif
 
 @endsection

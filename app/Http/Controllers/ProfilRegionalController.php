@@ -92,6 +92,10 @@ class ProfilRegionalController extends Controller
                 'sga_rkap' => (float) ($targetRow->sga_rkap ?? 0),
                 'revenue' => (float) ($targetRow->revenue ?? 0),
                 'laba_rugi' => (float) ($targetRow->laba_rugi ?? 0),
+                'hpp_karet' => $targetRow?->hpp_karet !== null ? (float) $targetRow->hpp_karet : null,
+                'hpp_teh' => $targetRow?->hpp_teh !== null ? (float) $targetRow->hpp_teh : null,
+                'hpp_arabica' => $targetRow?->hpp_arabica !== null ? (float) $targetRow->hpp_arabica : null,
+                'hpp_robusta' => $targetRow?->hpp_robusta !== null ? (float) $targetRow->hpp_robusta : null,
                 'unit_count' => $units->count(),
             ];
 
@@ -168,6 +172,12 @@ class ProfilRegionalController extends Controller
                 $regionalTabs[] = $groupPayload;
             }
         }
+
+        $totalTarget = $targets->get('TOTAL');
+        $grandTotals['hpp_karet'] = $totalTarget?->hpp_karet !== null ? (float) $totalTarget->hpp_karet : null;
+        $grandTotals['hpp_teh'] = $totalTarget?->hpp_teh !== null ? (float) $totalTarget->hpp_teh : null;
+        $grandTotals['hpp_arabica'] = $totalTarget?->hpp_arabica !== null ? (float) $totalTarget->hpp_arabica : null;
+        $grandTotals['hpp_robusta'] = $totalTarget?->hpp_robusta !== null ? (float) $totalTarget->hpp_robusta : null;
 
         $bodRegionals = array_map(fn($g) => [
             'kode' => $g['kode'],
