@@ -1381,6 +1381,11 @@
             <label class="mt-label" for="mtDevice">Perangkat mikrofon</label>
             <select id="mtDevice" class="mt-select"></select>
 
+            <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#cbd5e1;margin:8px 0 10px;cursor:pointer;">
+                <input type="checkbox" id="mtAgcToggle" checked>
+                <span>Auto Gain Control (AGC) — matikan jika suara ruangan/kipas ikut masuk</span>
+            </label>
+
             <label class="mt-label">Level suara</label>
             <div class="mt-meter"><div class="mt-meter-fill" id="mtMeterFill"></div></div>
             <div class="mt-meter-db" id="mtMeterDb">-∞ dB</div>
@@ -1487,12 +1492,14 @@
         let activeTalkStream = null;
         let isEvaSpeaking = false;
         let evaSpeakingTimer = null;
+        let lastEvaSpokeEndedAt = 0;
         let currentSpokenText = '';
         let lastTurn = { text: '', at: 0, answered: true };   // used to merge split utterances
         let pendingVoiceUtterance = '';                      // buffers fragments arriving within USER_TURN_DEBOUNCE_MS
+        let pendingMessageIds = new Map();                 // tracks id -> text while buffered in debounce window
         let fillerStartedAt = 0;                             // timestamp when current filler began speaking
         let statusCycleTimer = null;    // cycles HUD labels while processing
-        const handledUserMessageIds = new Set();
+        const handledUserMessageMap = new Map();             // id -> final committed text
 
         function pickRandom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
@@ -2319,6 +2326,7 @@
             clearTimeout(evaSpeakingTimer);
             evaSpeakingTimer = setTimeout(() => {
                 isEvaSpeaking = false;
+                lastEvaSpokeEndedAt = Date.now();
                 currentSpokenText = '';
                 activeTalkStream = null;
                 if (callState === 'active') {
@@ -2608,7 +2616,70 @@
             }
         }
 
-                // Smart Voice Barge-in & Echo Classifier
+        // Detect classic ASR/Whisper silence hallucinations, non-Latin artifacts, and noise bursts
+        function isSttHallucination(rawText) {
+            const t = String(rawText || '').trim();
+            if (!t) return true;
+
+            // Only punctuation / symbols / < 2 alphanumeric chars
+            const alnum = t.replace(/[^a-zA-Z0-9]/g, '');
+            if (alnum.length < 2) return true;
+
+            // Non-Latin scripts (CJK, Hangul, Cyrillic, Arabic, Thai) emitted during silence/noise
+            if (/[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\u0400-\u04ff\u0600-\u06ff\u0e00-\u0e7f]/.test(t)) {
+                return true;
+            }
+
+            // Classic subtitle / YouTube / Whisper silence hallucinations
+            const HALLUCINATION_PATTERNS = [
+                /\b(terima kasih (sudah|telah) menonton|jangan lupa (like|komen|comment|subscribe)|silakan subscribe|sampai jumpa di video (berikutnya|selanjutnya))\b/i,
+                /\b(thanks? (you )?for watching|please subscribe|like and subscribe|subtitles? by|amara\.org|mbc news|transcribed by|captioned by)\b/i,
+                /^(\[|\()?(music|musik|applause|tepuk tangan|silence|hening|laughter|tertawa|noise|inaudible)(\]|\))?$/i,
+                /♪/,
+                /^(uh+|um+|eh+|ah+|oh+|hmm+|mm+|mhm+|ssh+|psst+|huh+)[.!?, ]*$/i
+            ];
+            if (HALLUCINATION_PATTERNS.some(re => re.test(t))) {
+                return true;
+            }
+
+            // Repeated-word loop hallucination (4+ identical consecutive words, e.g. "ya ya ya ya")
+            if (/\b([a-zA-Z0-9]{1,15})\b(?:\s+\1\b){3,}/i.test(t)) {
+                return true;
+            }
+
+            return false;
+        }
+
+        // Post-process raw Anam STT transcript for Indonesian plantation / PTPN 1 domain terms
+        function normalizeSttTranscript(rawText) {
+            let t = String(rawText || '').trim();
+            if (!t) return '';
+
+            const replacements = [
+                [/\b(pt\s*pn|ptpm|pe\s*te\s*pe\s*en|pt\s*p\s*n)\s*(1|satu|i)\b/gi, 'PTPN 1'],
+                [/\b(pt\s*pn|ptpm)\b/gi, 'PTPN'],
+                [/\b(agri\s*nav|agri\s*nap|agrinap|agri\s*naff)\b/gi, 'AgriNav'],
+                [/\b(halo|hai|hi|hey)\s+(ifa|iva|evi|efah|evan)\b/gi, '$1 EVA'],
+                [/\b(er\s*ka\s*a\s*pe|r\s*k\s*a\s*p|erkap|arkap)\b/gi, 'RKAP'],
+                [/\b(afdelin|apdeling|avdeling|afdelink)\b/gi, 'Afdeling'],
+                [/\b(ha\s*ge\s*u|h\s*g\s*u)\b/gi, 'HGU'],
+                [/\b(ka\s*es\s*o|k\s*s\s*o)\b/gi, 'KSO'],
+                [/\b(de\s*er\s*ce|d\s*r\s*c)\b/gi, 'DRC'],
+                [/\b(te\s*be\s*es|t\s*b\s*s)\b/gi, 'TBS'],
+                [/\b(ce\s*pe\s*o|c\s*p\s*o)\b/gi, 'CPO'],
+                [/\b(pe\s*ka\s*o|p\s*k\s*o)\b/gi, 'PKO'],
+                [/\b(te\s*be\s*em|t\s*b\s*m)\b/gi, 'TBM'],
+                [/\b(rijonal|regonal)\b/gi, 'Regional']
+            ];
+
+            for (const [pattern, replacement] of replacements) {
+                t = t.replace(pattern, replacement);
+            }
+
+            return t.replace(/\s{2,}/g, ' ').trim();
+        }
+
+        // Smart Voice Barge-in & Echo Classifier
         function isGenuineUserInterruption(rawTranscript) {
             if (!rawTranscript) return false;
             const text = rawTranscript.trim().toLowerCase();
@@ -2620,11 +2691,18 @@
                 return true;
             }
 
-            if (!isEvaSpeaking || !currentSpokenText) return true;
+            const inEchoTail = lastEvaSpokeEndedAt > 0 && (Date.now() - lastEvaSpokeEndedAt) < 700;
+            if ((!isEvaSpeaking && !inEchoTail) || !currentSpokenText) return true;
 
-            // Echo filter FIRST: compare words of incoming transcript against EVA's ongoing speech
-            // (Must run before domain keywords like "produksi", "kebun", "ptpn" so EVA doesn't interrupt herself!)
-            const transcriptWords = text.replace(/[^a-zA-Z0-9\s]/g, '').split(/\s+/).filter(w => w.length > 2);
+            // Discard very short noise/filler bursts during EVA speech or echo tail
+            const cleanWords = text.replace(/[^a-zA-Z0-9\s]/g, '').split(/\s+/).filter(Boolean);
+            if (cleanWords.length === 1 && cleanWords[0].length <= 3) {
+                console.log('[Anam Barge-in] Discarded short noise during speech:', text);
+                return false;
+            }
+
+            // Echo filter: compare words of incoming transcript against EVA's ongoing/recent speech
+            const transcriptWords = cleanWords.filter(w => w.length > 2);
             if (!transcriptWords.length) return false;
 
             let matchCount = 0;
@@ -2633,8 +2711,8 @@
             }
             const overlapRatio = matchCount / transcriptWords.length;
 
-            // If words match EVA's speech by >= 55%, treat as speaker echo
-            if (overlapRatio >= 0.55) {
+            // Threshold 38% catches distorted speaker echo transcribed inaccurately by STT
+            if (overlapRatio >= 0.38) {
                 console.log('[Anam Barge-in] Discarded as speaker echo (overlap ' + Math.round(overlapRatio * 100) + '%):', text);
                 return false;
             }
@@ -2650,44 +2728,62 @@
                 const last = messages[messages.length - 1];
                 console.log('[Anam] history updated, last:', last.role, JSON.stringify(last.content));
                 if (last.role !== 'user' || !last.content || !last.content.trim()) return;
-                if (handledUserMessageIds.has(last.id)) return;
 
-                const userText = last.content.trim();
+                const userText = normalizeSttTranscript(last.content);
+                if (!userText) return;
 
-                // Smart Voice Barge-in: If EVA is currently speaking, check if user is interrupting
-                if (isEvaSpeaking) {
+                if (isSttHallucination(userText)) {
+                    console.log('[Anam STT] Discarded hallucination/noise:', userText);
+                    handledUserMessageMap.set(last.id, userText);
+                    return;
+                }
+
+                // Ignore if already committed in a previous turn with identical text
+                if (handledUserMessageMap.has(last.id) && handledUserMessageMap.get(last.id) === userText) {
+                    return;
+                }
+                // Ignore if already committed & sent (not in current debounce buffer)
+                if (handledUserMessageMap.has(last.id) && !pendingMessageIds.has(last.id)) {
+                    return;
+                }
+
+                // Smart Voice Barge-in: If EVA is currently speaking (or in echo tail), check if user is interrupting
+                const inEchoTail = lastEvaSpokeEndedAt > 0 && (Date.now() - lastEvaSpokeEndedAt) < 700;
+                if (isEvaSpeaking || inEchoTail) {
                     if (!isGenuineUserInterruption(userText)) {
-                        handledUserMessageIds.add(last.id);
+                        handledUserMessageMap.set(last.id, userText);
                         return; // Discard speaker echo
                     }
-                    console.log('[Anam Barge-in] Valid user interruption detected:', userText);
-                    // Instant interruption: Cut EVA off immediately, invalidate pending speak timers, & abort in-flight request!
-                    voiceTurnSeq++;
-                    stopAnamSpeech().catch(() => {});
-                    if (voiceAbort) { voiceAbort.abort(); voiceAbort = null; }
-                    const videoStatus = document.getElementById('videoStatus');
-                    if (videoStatus) videoStatus.textContent = 'Mendengarkan...';
+                    if (isEvaSpeaking) {
+                        console.log('[Anam Barge-in] Valid user interruption detected:', userText);
+                        voiceTurnSeq++;
+                        stopAnamSpeech().catch(() => {});
+                        if (voiceAbort) { voiceAbort.abort(); voiceAbort = null; }
+                        const videoStatus = document.getElementById('videoStatus');
+                        if (videoStatus) videoStatus.textContent = 'Mendengarkan...';
+                    }
                 } else if (voiceTurnInFlight && voiceAbort) {
                     // User started a new utterance while previous turn was still fetching — abort old turn immediately
-                    // instead of waiting for USER_TURN_DEBOUNCE_MS so old response can't race in.
                     voiceTurnSeq++;
                     voiceAbort.abort();
                     voiceAbort = null;
                 }
 
-                // Accumulate fragments arriving inside USER_TURN_DEBOUNCE_MS so STT splits aren't lost
-                pendingVoiceUtterance = pendingVoiceUtterance
-                    ? (pendingVoiceUtterance + ' ' + userText)
-                    : userText;
-                handledUserMessageIds.add(last.id);
+                // Track per-id text inside the debounce window so STT revisions replace instead of duplicating
+                pendingMessageIds.set(last.id, userText);
+                pendingVoiceUtterance = Array.from(pendingMessageIds.values()).join(' ').trim();
 
                 // Adaptive debounce: fast 350ms for short greetings/thanks, 1100ms for longer utterances
-                const isQuickGreeting = /^(halo|hai|hi|pagi|siang|sore|malam|terima kasih|makasih|thanks|oke|ok|siap|baik)[!?. ]*$/i.test(pendingVoiceUtterance.trim());
+                const isQuickGreeting = /^(halo|hai|hi|pagi|siang|sore|malam|terima kasih|makasih|thanks|oke|ok|siap|baik)[!?. ]*$/i.test(pendingVoiceUtterance);
                 const debounceMs = isQuickGreeting ? 350 : USER_TURN_DEBOUNCE_MS;
 
                 clearTimeout(voiceTurnTimer);
                 voiceTurnTimer = setTimeout(() => {
                     const combined = pendingVoiceUtterance.trim();
+                    for (const [id, txt] of pendingMessageIds.entries()) {
+                        handledUserMessageMap.set(id, txt);
+                    }
+                    pendingMessageIds.clear();
                     pendingVoiceUtterance = '';
                     if (callState !== 'active' || !combined) return;
                     runVoiceTurn(combined);
@@ -2724,6 +2820,7 @@
                         clearTimeout(evaSpeakingTimer);
                         evaSpeakingTimer = setTimeout(() => {
                             isEvaSpeaking = false;
+                            lastEvaSpokeEndedAt = Date.now();
                             currentSpokenText = '';
                             activeTalkStream = null;
                             if (callState === 'active' && !voiceTurnInFlight) {
@@ -2746,6 +2843,7 @@
             clearTimeout(evaSpeakingTimer);
             evaSpeakingTimer = null;
             isEvaSpeaking = false;
+            lastEvaSpokeEndedAt = 0;
             currentSpokenText = '';
             stopStatusCycle();
             voiceTurnSeq++;                                // invalidates any in-flight turn
@@ -2753,8 +2851,9 @@
             activeTalkStream = null;
             lastTurn = { text: '', at: 0, answered: true };
             pendingVoiceUtterance = '';
+            pendingMessageIds.clear();
             fillerStartedAt = 0;
-            handledUserMessageIds.clear();
+            handledUserMessageMap.clear();
             brainMode = 'anam';
             if (voiceTurnInFlight) { voiceTurnInFlight = false; setProcessing(false); }
         }
@@ -3025,6 +3124,10 @@
                 });
                 if (isStale()) { stream.getTracks().forEach(t => t.stop()); return; }
                 callMediaStream = stream;
+                const micTrack = stream.getAudioTracks()[0];
+                if (micTrack) {
+                    console.log('[Anam Mic] Active track:', micTrack.label, micTrack.getSettings());
+                }
 
                 videoStatus.textContent = 'Menyiapkan EVA...';
 
@@ -3207,15 +3310,20 @@
         // The device chosen here is also used by the video call.
         // ══════════════════════════════════════════════════════════════════════
         const MIC_PREF_KEY = 'aigr1_mic_device';
+        const MIC_AGC_KEY = 'aigr1_mic_agc';
         const MIC_RECORD_MS = 4000;
         const micTest = { stream: null, ctx: null, analyser: null, raf: 0, started: 0, peak: 0, recorder: null, recTimer: 0, audioUrl: null, player: null, permStatus: null };
 
-        window.getPreferredMicConstraints = function() {
-            const id = localStorage.getItem(MIC_PREF_KEY);
+        window.getPreferredMicConstraints = function(explicitDeviceId) {
+            const id = explicitDeviceId || localStorage.getItem(MIC_PREF_KEY);
+            const agcPref = localStorage.getItem(MIC_AGC_KEY);
+            const agcEnabled = agcPref === null ? true : agcPref === 'true';
             const baseConstraints = {
                 echoCancellation: { ideal: true },
                 noiseSuppression: { ideal: true },
-                autoGainControl: { ideal: true }
+                autoGainControl: { ideal: agcEnabled },
+                channelCount: { ideal: 1 },
+                sampleRate: { ideal: 48000 }
             };
             return id ? { ...baseConstraints, deviceId: { ideal: id } } : baseConstraints;
         };
@@ -3335,7 +3443,7 @@
             mtSetStatus('Meminta akses mikrofon...');
             try {
                 micTest.stream = await navigator.mediaDevices.getUserMedia({
-                    audio: id ? { deviceId: { exact: id } } : true,
+                    audio: window.getPreferredMicConstraints(id || undefined),
                     video: false
                 });
             } catch (err) {
@@ -3430,6 +3538,11 @@
         window.openMicTest = async function() {
             const modal = document.getElementById('micTestModal');
             modal.classList.add('open');
+            const agcToggle = document.getElementById('mtAgcToggle');
+            if (agcToggle) {
+                const agcPref = localStorage.getItem(MIC_AGC_KEY);
+                agcToggle.checked = agcPref === null ? true : agcPref === 'true';
+            }
             mtSetCheck('signal', 'idle', 'Belum diuji');
             mtSetStatus('Klik "Mulai Test" lalu bicara.');
             document.getElementById('mtCallNote').style.display = isVideoCallActive ? '' : 'none';
@@ -3450,6 +3563,10 @@
         document.getElementById('mtDevice').addEventListener('change', (e) => {
             localStorage.setItem(MIC_PREF_KEY, e.target.value);
             if (micTest.stream) window.micTestStart();       // switch live to the new device
+        });
+        document.getElementById('mtAgcToggle')?.addEventListener('change', (e) => {
+            localStorage.setItem(MIC_AGC_KEY, e.target.checked ? 'true' : 'false');
+            if (micTest.stream) window.micTestStart();       // re-apply audio constraints live
         });
         document.getElementById('micTestModal').addEventListener('click', (e) => {
             if (e.target.id === 'micTestModal') window.closeMicTest();
