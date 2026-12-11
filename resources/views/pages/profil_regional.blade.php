@@ -2,8 +2,15 @@
 
 @section('title', 'Profil Regional')
 
+@php
+    // Sementara dinonaktifkan sampai ada approval atasan (ubah ke true untuk mengaktifkan kembali peta batas kebun)
+    $showRegionalMap = false;
+@endphp
+
 @section('styles')
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    @if ($showRegionalMap)
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    @endif
     <style>
         html,
         body {
@@ -1244,12 +1251,14 @@
                                 Klik pada masing-masing card di bawah untuk melihat rincian per unit kebun ({{ $t['unit_count'] }} unit tercatat).
                             </p>
                         </div>
-                        <button type="button" id="btnToggleRegCards-{{ $tab['kode'] }}"
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 shadow-sm transition"
-                                onclick="toggleRegionalCards('{{ $tab['kode'] }}')">
-                            <i class="fas fa-chevron-up" id="iconToggleRegCards-{{ $tab['kode'] }}"></i>
-                            <span id="textToggleRegCards-{{ $tab['kode'] }}">Sembunyikan Card</span>
-                        </button>
+                        @if ($showRegionalMap)
+                            <button type="button" id="btnToggleRegCards-{{ $tab['kode'] }}"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 shadow-sm transition"
+                                    onclick="toggleRegionalCards('{{ $tab['kode'] }}')">
+                                <i class="fas fa-chevron-up" id="iconToggleRegCards-{{ $tab['kode'] }}"></i>
+                                <span id="textToggleRegCards-{{ $tab['kode'] }}">Sembunyikan Card</span>
+                            </button>
+                        @endif
                     </div>
 
                     <!-- 3 Card Utama -->
@@ -1373,38 +1382,40 @@
                         </div>
                     </div>
 
-                    <!-- Peta Batas Kebun Regional (GeoJSON dari KML) -->
-                    <div class="pr-section-card" style="margin-top: 20px;">
-                        <div class="pr-section-title" style="margin-bottom: 12px;">
-                            <div class="flex items-center gap-2.5">
-                                <span style="color: #166534;"><i class="fas fa-map-marked-alt mr-1.5"></i>Peta Batas Kebun — {{ $tab['nama'] }}</span>
-                                <span id="regMapBadge-{{ $tab['kode'] }}" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">Memuat...</span>
+                    @if ($showRegionalMap)
+                        <!-- Peta Batas Kebun Regional (GeoJSON dari KML) -->
+                        <div class="pr-section-card" style="margin-top: 20px;">
+                            <div class="pr-section-title" style="margin-bottom: 12px;">
+                                <div class="flex items-center gap-2.5">
+                                    <span style="color: #166534;"><i class="fas fa-map-marked-alt mr-1.5"></i>Peta Batas Kebun — {{ $tab['nama'] }}</span>
+                                    <span id="regMapBadge-{{ $tab['kode'] }}" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">Memuat...</span>
+                                </div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    @if ($tab['kode'] === 'REG5')
+                                        <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 mr-2">
+                                            <span class="inline-block w-3 h-3 rounded-sm" style="background:#0284c7;"></span> Ex Reg 4
+                                            <span class="inline-block w-3 h-3 rounded-sm ml-2" style="background:#16a34a;"></span> Reg 5
+                                        </span>
+                                    @endif
+                                    <button type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition" onclick="resetRegionalMapZoom('{{ $tab['kode'] }}')">
+                                        <i class="fas fa-compress-arrows-alt mr-1"></i> Reset Zoom
+                                    </button>
+                                    <button type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-emerald-700 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition" onclick="toggleRegionalMapCard('{{ $tab['kode'] }}')">
+                                        <i class="fas fa-chevron-up mr-1" id="iconToggleRegMap-{{ $tab['kode'] }}"></i>
+                                        <span id="textToggleRegMap-{{ $tab['kode'] }}">Sembunyikan Peta</span>
+                                    </button>
+                                </div>
                             </div>
-                            <div class="flex items-center gap-2 flex-wrap">
-                                @if ($tab['kode'] === 'REG5')
-                                    <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 mr-2">
-                                        <span class="inline-block w-3 h-3 rounded-sm" style="background:#0284c7;"></span> Ex Reg 4
-                                        <span class="inline-block w-3 h-3 rounded-sm ml-2" style="background:#16a34a;"></span> Reg 5
-                                    </span>
-                                @endif
-                                <button type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition" onclick="resetRegionalMapZoom('{{ $tab['kode'] }}')">
-                                    <i class="fas fa-compress-arrows-alt mr-1"></i> Reset Zoom
-                                </button>
-                                <button type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-emerald-700 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition" onclick="toggleRegionalMapCard('{{ $tab['kode'] }}')">
-                                    <i class="fas fa-chevron-up mr-1" id="iconToggleRegMap-{{ $tab['kode'] }}"></i>
-                                    <span id="textToggleRegMap-{{ $tab['kode'] }}">Sembunyikan Peta</span>
-                                </button>
-                            </div>
-                        </div>
-                        <div id="regMapBody-{{ $tab['kode'] }}" class="relative">
-                            <div id="regMap-{{ $tab['kode'] }}" style="height: 460px; width: 100%; border-radius: 12px; border: 1px solid #cbd5e1; z-index: 1;"></div>
-                            <div id="regMapLoader-{{ $tab['kode'] }}" class="absolute inset-0 flex items-center justify-center bg-slate-50/85 rounded-xl z-[2]">
-                                <div class="text-sm font-semibold text-emerald-800">
-                                    <i class="fas fa-spinner fa-spin mr-2"></i>Memuat peta batas kebun {{ $tab['nama'] }}...
+                            <div id="regMapBody-{{ $tab['kode'] }}" class="relative">
+                                <div id="regMap-{{ $tab['kode'] }}" style="height: 460px; width: 100%; border-radius: 12px; border: 1px solid #cbd5e1; z-index: 1;"></div>
+                                <div id="regMapLoader-{{ $tab['kode'] }}" class="absolute inset-0 flex items-center justify-center bg-slate-50/85 rounded-xl z-[2]">
+                                    <div class="text-sm font-semibold text-emerald-800">
+                                        <i class="fas fa-spinner fa-spin mr-2"></i>Memuat peta batas kebun {{ $tab['nama'] }}...
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    @endif
                 </section>
             @endforeach
         </main>
@@ -1516,7 +1527,9 @@
 @endsection
 
 @section('scripts')
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    @if ($showRegionalMap)
+        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    @endif
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script>
         const ALL_GROUPS = @json($allGroups);
@@ -1551,7 +1564,7 @@
                 panel.style.display = (panel.id === 'tab-panel-' + tabKode) ? 'block' : 'none';
             });
             window.scrollTo({ top: 0, behavior: 'smooth' });
-            if (tabKode !== 'SUMMARY') {
+            if (tabKode !== 'SUMMARY' && typeof loadRegionalMap === 'function') {
                 loadRegionalMap(tabKode);
             }
         }
@@ -2778,6 +2791,7 @@
             });
         });
 
+        @if ($showRegionalMap)
         // Peta Batas Kebun per Regional (Leaflet + GeoJSON)
         const regionalMaps = {};
         const regionalGeoLayers = {};
@@ -2971,6 +2985,7 @@
                 setTimeout(() => regionalMaps[kode].invalidateSize(), 100);
             }
         }
+        @endif
     </script>
 @endsection
 
