@@ -11,13 +11,13 @@
     @if(!$isRegionalUser && !session('evo_intro_played'))
         <div class="d-flex flex-column align-items-center">
             <!-- <div id="imagePopup" class="popup">
-                        <img src="{{ asset('halo_evo.gif') }}" alt="Hello" class="popup-image">
-                        <div id="typing-text" class="typing"></div>
-                        <button id="playButton" class="btn btn-light mt-3" style="display: none;">Play Greeting</button>
-                    </div> -->
+                                <img src="{{ asset('halo_evo.gif') }}" alt="Hello" class="popup-image">
+                                <div id="typing-text" class="typing"></div>
+                                <button id="playButton" class="btn btn-light mt-3" style="display: none;">Play Greeting</button>
+                            </div> -->
             <!-- <audio id="greeting">
-                            <source src="{{ asset('greeting.mp3') }}" type="audio/mpeg">
-                        </audio> -->
+                                    <source src="{{ asset('greeting.mp3') }}" type="audio/mpeg">
+                                </audio> -->
         </div>
     @endif
 
@@ -25,11 +25,11 @@
     <div class="iframe-container main-content">
         <!-- <iframe src="https://lookerstudio.google.com/embed/reporting/f0f0edeb-4e91-4306-910e-64389351f433/page/p_cwa6g3oxmd" frameborder="0" style="border:0" allowfullscreen sandbox="allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe> -->
         <!-- <iframe src="https://lookerstudio.google.com/embed/reporting/190d6c37-36b6-4450-b69b-2a54a697e38a/page/oyNLE" frameborder="0" style="border:0" allowfullscreen sandbox="allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe> -->
-        <iframe src="https://datastudio.google.com/embed/reporting/5f710467-cdb8-4a8a-9c19-dd3ca21f1960/page/oyNLE"
+        <iframe src="https://datastudio.google.com:/embed/reporting/1f6435cf-3b98-4b0b-83f8-ebaeb3b4559b/page/oyNLE"
             frameborder="0" style="border:0" allowfullscreen></iframe>
         <!-- <iframe src="https://datastudio.google.com/embed/reporting/1911c9d7-c7cf-4c04-a441-2739b62200a0/page/oyNLE"
-                                frameborder="0" style="border:0" allowfullscreen
-                                sandbox="allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe> -->
+                                    frameborder="0" style="border:0" allowfullscreen
+                                    sandbox="allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe> -->
     </div>
 
     <style>
