@@ -49,6 +49,20 @@ Route::get('/session-health', [PuppeteerAuthController::class, 'health'])->name(
 Route::get('/portalaplikasi', [PageController::class, 'portalaplikasi'])->name('portalaplikasi');
 Route::get('/portallm', [PageController::class, 'portallm'])->name('portallm');
 
+// Gateway signed token dari DFarm untuk iframe /arealproduksi_repl & /profil-regional
+Route::get('/dfarm-embed/arealproduksi_repl', [\App\Http\Controllers\DfarmEmbedController::class, 'enterArealProduksi'])->name('dfarm.embed.arealproduksi');
+Route::get('/dfarm-embed/profil-regional', [\App\Http\Controllers\DfarmEmbedController::class, 'enterProfilRegional'])->name('dfarm.embed.profil_regional');
+
+Route::middleware('auth.dfarm_or_custom')->group(function () {
+    Route::match(['get', 'post'], '/arealproduksi_repl', [\App\Http\Controllers\ArealProduksiReplController::class, 'index'])->name('arealproduksi_repl');
+    Route::get('/arealproduksi_repl/export-regional-excel', [\App\Http\Controllers\ArealProduksiReplController::class, 'exportRegionalExcel'])->name('arealproduksi_repl.export_regional_excel');
+    Route::get('/arealproduksi_repl/export-kebun-excel', [\App\Http\Controllers\ArealProduksiReplController::class, 'exportKebunExcel'])->name('arealproduksi_repl.export_kebun_excel');
+
+    Route::get('/profil-regional', [ProfilRegionalController::class, 'index'])->name('profil_regional');
+    Route::get('/profil-regional/export-excel', [ProfilRegionalController::class, 'exportSummaryExcel'])->name('profil_regional.export_excel');
+    Route::get('/profil-regional/employees', [ProfilRegionalController::class, 'employees'])->name('profil_regional.employees');
+});
+
 // [SEMENTARA] Endpoint uji SSE untuk diagnosis 504 — HAPUS setelah selesai.
 Route::get('/sse-test', [AiResponseController::class, 'sseTest']);
 
@@ -78,8 +92,6 @@ Route::middleware('auth:custom')->group(function () {
     Route::get('/arealproduksi_regional7', [PageController::class, 'arealproduksi_regional7'])->name('arealproduksi_regional7');
     Route::get('/arealproduksi_regional8', [PageController::class, 'arealproduksi_regional8'])->name('arealproduksi_regional8');
     Route::get('/arealproduksikebun', [PageController::class, 'arealproduksikebun'])->name('arealproduksikebun');
-    Route::match(['get', 'post'], '/arealproduksi_repl', [\App\Http\Controllers\ArealProduksiReplController::class, 'index'])->name('arealproduksi_repl');
-    Route::get('/arealproduksi_repl/export-regional-excel', [\App\Http\Controllers\ArealProduksiReplController::class, 'exportRegionalExcel'])->name('arealproduksi_repl.export_regional_excel');
 
     Route::get('/agrowisata_overview', [PageController::class, 'agrowisata_overview'])->name('agrowisata_overview');
     Route::get('/agrowisata_pendapatan', [PageController::class, 'agrowisata_pendapatan'])->name('agrowisata_pendapatan');
@@ -177,9 +189,6 @@ Route::middleware('auth:custom')->group(function () {
 
     Route::get('/skyview', [PageController::class, 'skyview'])->name('skyview');
     Route::get('/exec_summary', [PageController::class, 'exec_summary'])->name('exec_summary');
-    Route::get('/profil-regional', [ProfilRegionalController::class, 'index'])->name('profil_regional');
-    Route::get('/profil-regional/export-excel', [ProfilRegionalController::class, 'exportSummaryExcel'])->name('profil_regional.export_excel');
-    Route::get('/profil-regional/employees', [ProfilRegionalController::class, 'employees'])->name('profil_regional.employees');
 
     // Profil Regional Table (CRUD)
     Route::get('/profil-regional-table', [ProfilRegionalController::class, 'manage'])->name('profil_regional_table');

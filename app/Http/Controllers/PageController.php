@@ -25,17 +25,11 @@ class PageController extends Controller
 
         $lowerUser = strtolower($username);
 
-        $regionalRedirects = [
-            'regional1' => '/arealproduksi',
-            'regional2' => '/arealproduksi_regional2',
-            'regional3' => '/arealproduksi_regional3',
-            'regional5' => '/arealproduksi_regional5',
-            'regional7' => '/arealproduksi_regional7',
-            'regional8' => '/arealproduksi_regional8',
-        ];
+        $isRegionalUser = preg_match('/^regional[1-8]$/i', $lowerUser)
+            || (!empty($user->regional) && is_numeric($user->regional) && in_array((string) $user->regional, ['1', '2', '3', '4', '5', '6', '7', '8'], true));
 
-        if (isset($regionalRedirects[$lowerUser])) {
-            return redirect($regionalRedirects[$lowerUser]);
+        if ($isRegionalUser) {
+            return redirect()->route('arealproduksi_repl');
         }
 
         if ($username != 'mrc') {

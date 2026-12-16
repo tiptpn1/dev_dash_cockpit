@@ -67,5 +67,6 @@ class Kernel extends HttpKernel
         'sso.verify' => \App\Http\Middleware\SSO\VerifySSOToken::class,
         'check.token.or.session' => \App\Http\Middleware\CheckTokenOrSession::class,
         'restrict.ip' => \App\Http\Middleware\RestrictIpAccess::class,
+        'auth.dfarm_or_custom' => \App\Http\Middleware\DfarmOrCustomAuth::class,
     ];
 }

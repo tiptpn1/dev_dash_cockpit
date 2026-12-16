@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends(session('dfarm_embed') ? 'layouts.embed' : 'layouts.app')
 
 @section('title', 'Profil Regional')
 

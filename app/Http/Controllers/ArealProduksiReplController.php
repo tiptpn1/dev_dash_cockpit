@@ -15,9 +15,19 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class ArealProduksiReplController extends Controller
 {
-    public function index(Request $request)
+    /**
+     * Tentukan scope regional user (mendukung sesi embed DFarm maupun login custom Cockpit).
+     */
+    private function resolveRegionalScope(Request $request): array
     {
-        // 0. Cek hak akses jika user login adalah akun regional (regional 2, 3, 5, 7, 8 atau memiliki field regional)
+        if ($request->session()->get('dfarm_embed') === true) {
+            $dfarmReg = $request->session()->get('dfarm_regional');
+            $userRegId = (!empty($dfarmReg) && in_array((string) $dfarmReg, ['1', '2', '3', '4', '5', '6', '7', '8'], true))
+                ? (string) $dfarmReg
+                : null;
+            return [$userRegId, $userRegId !== null];
+        }
+
         $user = Auth::guard('custom')->user();
         $username = strtolower($user->username ?? '');
         $userRegId = null;
@@ -28,8 +38,15 @@ class ArealProduksiReplController extends Controller
             $userRegId = (string) $user->regional;
         }
 
-        // Flag apakah user login dibatasi hanya untuk regional tertentu
-        $isRegionalUser = !empty($userRegId) && in_array((string)$userRegId, ['1', '2', '3', '4', '5', '6', '7', '8']);
+        $isRegionalUser = !empty($userRegId) && in_array((string) $userRegId, ['1', '2', '3', '4', '5', '6', '7', '8'], true);
+
+        return [$isRegionalUser ? $userRegId : null, $isRegionalUser];
+    }
+
+    public function index(Request $request)
+    {
+        // 0. Cek hak akses jika user login / embed DFarm dibatasi hanya untuk regional tertentu
+        [$userRegId, $isRegionalUser] = $this->resolveRegionalScope($request);
 
         // 1. Master Reference Data
         $listTahun = Cache::remember('areal_list_tahun', 86400, function () {
@@ -81,8 +98,8 @@ class ArealProduksiReplController extends Controller
             $inputTab = $request->input('tab', 'summary');
             $tabClean = in_array($inputTab, $allowedTabs, true) ? $inputTab : 'summary';
 
-            $inputKomoditi = strtoupper(trim((string)$request->input('komoditi', 'KARET')));
-            $komoditiClean = in_array($inputKomoditi, $listKomoditi, true) ? $inputKomoditi : 'KARET';
+            $rawKomoditi = $request->input('komoditi');
+            $komoditiClean = $this->sanitizeKomoditi($rawKomoditi, $listKomoditi, ['KARET']);
 
             // Regional sanitasi dengan whitelist (Akun regional dipaksa hanya regional miliknya)
             if ($isRegionalUser) {
@@ -155,9 +172,14 @@ class ArealProduksiReplController extends Controller
         $reqTab = $request->input('tab', $savedFilters['tab'] ?? 'summary');
         $activeTab = in_array($reqTab, $allowedTabs, true) ? $reqTab : 'summary';
 
-        // Komoditi
-        $reqKomoditi = strtoupper(trim((string)$request->input('komoditi', $savedFilters['komoditi'] ?? 'KARET')));
-        $komoditiSelected = in_array($reqKomoditi, $listKomoditi, true) ? $reqKomoditi : 'KARET';
+        // Komoditi (Multi-select)
+        if ($request->has('komoditi')) {
+            $komoditiSelected = $this->sanitizeKomoditi($request->input('komoditi'), $listKomoditi, ['KARET']);
+        } elseif (isset($savedFilters['komoditi'])) {
+            $komoditiSelected = $this->sanitizeKomoditi($savedFilters['komoditi'], $listKomoditi, ['KARET']);
+        } else {
+            $komoditiSelected = ['KARET'];
+        }
 
         // Regional (Strict Whitelist terhadap $listRegionalMaster / locked jika user regional)
         // Reset sisa default lama ['5'] di session jika ada
@@ -218,7 +240,8 @@ class ArealProduksiReplController extends Controller
 
         // 3. Fetch Data untuk Masing-Masing Tab
         // Tab Summary selalu menggunakan $listRegionalMaster karena tidak memiliki filter regional (agregat nasional seluruh regional)
-        $summaryData = $this->getSummaryData($tahunSelected, $bulanSelected, $listKomoditi, $listRegionalMaster, $modePeriode);
+        $targetRegionals = $isRegionalUser ? [(string) $userRegId] : $listRegionalMaster;
+        $summaryData = $this->getSummaryData($tahunSelected, $bulanSelected, $listKomoditi, $targetRegionals, $modePeriode);
         $regionalData = $this->getRegionalData($tahunSelected, $bulanSelected, $regionalSelected, $komoditiSelected, $modePeriode);
         $trendData = $this->getTrendData($tahunSelected, $regionalSelected, $kebunTrend, $listKomoditi);
         $rincianData = $this->getRincianData($tahunSelected, $bulanSelected, $regionalSelected, $kebunRincian, $komoditiSelected, $modePeriode);
@@ -248,6 +271,8 @@ class ArealProduksiReplController extends Controller
 
     public function exportRegionalExcel(Request $request)
     {
+        [$userRegId, $isRegionalUser] = $this->resolveRegionalScope($request);
+
         $listTahun = Cache::remember('areal_list_tahun', 86400, function () {
             return DB::connection('looker')->table('vw_trend_dengan_pembanding')
                 ->select('tahun')
@@ -294,7 +319,8 @@ class ArealProduksiReplController extends Controller
         $reqMode = (string) $request->input('mode_periode', $savedFilters['mode_periode'] ?? 'sd');
         $modePeriode = in_array($reqMode, ['sd', 'bulan_ini'], true) ? $reqMode : 'sd';
 
-        $summaryData = $this->getSummaryData($tahunSelected, $bulanSelected, $listKomoditi, $listRegionalMaster, $modePeriode);
+        $targetRegionals = $isRegionalUser ? [(string) $userRegId] : $listRegionalMaster;
+        $summaryData = $this->getSummaryData($tahunSelected, $bulanSelected, $listKomoditi, $targetRegionals, $modePeriode);
         $tabelRegional = $summaryData['tabelRegional'];
 
         $spreadsheet = new Spreadsheet();
@@ -439,6 +465,297 @@ class ArealProduksiReplController extends Controller
         }, $filename, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
+    }
+
+    public function exportKebunExcel(Request $request)
+    {
+        [$userRegId, $isRegionalUser] = $this->resolveRegionalScope($request);
+
+        $listTahun = Cache::remember('areal_list_tahun', 86400, function () {
+            return DB::connection('looker')->table('vw_trend_dengan_pembanding')
+                ->select('tahun')
+                ->distinct()
+                ->orderByDesc('tahun')
+                ->pluck('tahun')
+                ->toArray();
+        });
+        if (empty($listTahun)) {
+            $listTahun = [(int) date('Y')];
+        }
+
+        $listBulan = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'
+        ];
+
+        $listRegionalMaster = Cache::remember('areal_list_regional', 86400, function () {
+            return DB::connection('looker')->table('vw_trend_dengan_pembanding')
+                ->select('reg')
+                ->distinct()
+                ->orderBy('reg')
+                ->pluck('reg')
+                ->toArray();
+        });
+
+        $listKomoditi = ['KARET', 'TEH', 'ARABICA', 'ROBUSTA'];
+        $savedFilters = session('areal_filters', []);
+
+        $reqTahun = $request->has('tahun') ? (int) $request->input('tahun') : (int) ($savedFilters['tahun'] ?? $listTahun[0]);
+        $tahunSelected = in_array($reqTahun, $listTahun, true) ? $reqTahun : $listTahun[0];
+
+        $defaultBulan = Cache::remember("areal_max_bulan_{$tahunSelected}", 3600, function () use ($tahunSelected) {
+            return DB::connection('looker')->table('vw_trend_dengan_pembanding')
+                ->where('tahun', $tahunSelected)
+                ->where('produksi_real', '>', 0)
+                ->max('bulan');
+        }) ?: 11;
+
+        $reqBulan = $request->has('bulan') ? (int) $request->input('bulan') : (int) ($savedFilters['bulan'] ?? $defaultBulan);
+        $bulanSelected = ($reqBulan >= 1 && $reqBulan <= 12) ? $reqBulan : $defaultBulan;
+
+        $reqMode = (string) $request->input('mode_periode', $savedFilters['mode_periode'] ?? 'sd');
+        $modePeriode = in_array($reqMode, ['sd', 'bulan_ini', 'single', 'hanya'], true) ? $reqMode : 'sd';
+
+        if ($request->has('komoditi')) {
+            $komoditiSelected = $this->sanitizeKomoditi($request->input('komoditi'), $listKomoditi, ['KARET']);
+        } elseif (isset($savedFilters['komoditi'])) {
+            $komoditiSelected = $this->sanitizeKomoditi($savedFilters['komoditi'], $listKomoditi, ['KARET']);
+        } else {
+            $komoditiSelected = ['KARET'];
+        }
+
+        if ($isRegionalUser) {
+            $regionalSelected = [(string) $userRegId];
+        } elseif ($request->has('regional')) {
+            $rawReg = $request->input('regional');
+            $regArr = is_array($rawReg) ? $rawReg : (is_string($rawReg) && $rawReg !== '' ? explode(',', $rawReg) : []);
+            $regionalSelected = array_values(array_intersect(array_map('trim', $regArr), $listRegionalMaster));
+        } elseif (!empty($savedFilters['regional'])) {
+            $regionalSelected = array_values(array_intersect((array) $savedFilters['regional'], $listRegionalMaster));
+        } else {
+            $regionalSelected = [];
+        }
+
+        if ($request->has('kebun')) {
+            $rawKebun = $request->input('kebun');
+            $kebunSelected = is_array($rawKebun) ? $rawKebun : (is_string($rawKebun) && $rawKebun !== '' ? explode(',', $rawKebun) : []);
+            $kebunSelected = array_values(array_filter(array_map('trim', $kebunSelected)));
+        } elseif (!empty($savedFilters['kebun'])) {
+            $kebunSelected = array_values(array_filter((array) $savedFilters['kebun']));
+        } else {
+            $kebunSelected = [];
+        }
+
+        $rincianData = $this->getRincianData($tahunSelected, $bulanSelected, $regionalSelected, $kebunSelected, $komoditiSelected, $modePeriode);
+        $grouped = $rincianData['grouped'];
+        $topCards = $rincianData['topCards'];
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Perbandingan Per Kebun');
+
+        $modeLabel = ($modePeriode === 'sd') ? 's.d. Bulan' : 'Bulan Ini';
+        $bulanNama = $listBulan[$bulanSelected] ?? $bulanSelected;
+        $regLabel = empty($regionalSelected) ? 'Semua Regional' : 'Regional ' . implode(', ', $regionalSelected);
+        $commLabel = implode(', ', $komoditiSelected);
+
+        $sheet->setCellValue('A1', "TABEL PERBANDINGAN PER KEBUN — {$commLabel}");
+        $sheet->mergeCells('A1:N1');
+        $sheet->getStyle('A1')->applyFromArray([
+            'font' => ['bold' => true, 'size' => 13, 'color' => ['rgb' => '1E3A8A']],
+            'alignment' => ['vertical' => Alignment::VERTICAL_CENTER],
+        ]);
+        $sheet->getRowDimension(1)->setRowHeight(24);
+
+        $sheet->setCellValue('A2', "Periode: {$modeLabel} {$bulanNama} {$tahunSelected} | {$regLabel}");
+        $sheet->mergeCells('A2:N2');
+        $sheet->getStyle('A2')->applyFromArray([
+            'font' => ['italic' => true, 'size' => 10, 'color' => ['rgb' => '475569']],
+        ]);
+
+        // Headers (Row 4 & Row 5)
+        $sheet->setCellValue('A4', 'Komoditi');
+        $sheet->mergeCells('A4:A5');
+        $sheet->setCellValue('B4', 'Reg');
+        $sheet->mergeCells('B4:B5');
+        $sheet->setCellValue('C4', 'Kebun');
+        $sheet->mergeCells('C4:C5');
+        $sheet->setCellValue('D4', 'Luas Real (Ha)');
+        $sheet->mergeCells('D4:D5');
+        $sheet->setCellValue('E4', 'Produksi (Ton)');
+        $sheet->mergeCells('E4:I4');
+        $sheet->setCellValue('J4', 'Produktivitas (Kg/Ha)');
+        $sheet->mergeCells('J4:N4');
+
+        $subHeaders = [
+            'E5' => 'Tahun Lalu', 'F5' => 'RKAP', 'G5' => 'Realisasi', 'H5' => '% TL', 'I5' => '% RKAP',
+            'J5' => 'Tahun Lalu', 'K5' => 'RKAP', 'L5' => 'Realisasi', 'M5' => '% TL', 'N5' => '% RKAP',
+        ];
+        foreach ($subHeaders as $cell => $label) {
+            $sheet->setCellValue($cell, $label);
+        }
+
+        $sheet->getStyle('A4:N5')->applyFromArray([
+            'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF'], 'size' => 10],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1E3A8A']],
+            'alignment' => [
+                'horizontal' => Alignment::HORIZONTAL_CENTER,
+                'vertical' => Alignment::VERTICAL_CENTER,
+            ],
+            'borders' => [
+                'allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => '1E40AF']],
+            ],
+        ]);
+        $sheet->getRowDimension(4)->setRowHeight(22);
+        $sheet->getRowDimension(5)->setRowHeight(22);
+
+        $rowNum = 6;
+        foreach ($grouped as $grp) {
+            $comm = $grp['komoditi'];
+            $startRow = $rowNum;
+
+            foreach ($grp['regions'] as $regGrp) {
+                foreach ($regGrp['rows'] as $r) {
+                    $sheet->setCellValue("B{$rowNum}", $r['reg']);
+                    $sheet->setCellValue("C{$rowNum}", $r['kebun']);
+                    $sheet->setCellValue("D{$rowNum}", (float) $r['luas_real']);
+                    $sheet->setCellValue("E{$rowNum}", (float) $r['prod_tl_ton']);
+                    $sheet->setCellValue("F{$rowNum}", (float) $r['prod_rkap_ton']);
+                    $sheet->setCellValue("G{$rowNum}", (float) $r['prod_real_ton']);
+                    $sheet->setCellValue("H{$rowNum}", ((float) $r['pct_tl']) / 100);
+                    $sheet->setCellValue("I{$rowNum}", ((float) $r['pct_rkap']) / 100);
+                    $sheet->setCellValue("J{$rowNum}", (float) $r['protas_tl']);
+                    $sheet->setCellValue("K{$rowNum}", (float) $r['protas_rkap']);
+                    $sheet->setCellValue("L{$rowNum}", (float) $r['protas_real']);
+                    $sheet->setCellValue("M{$rowNum}", ((float) $r['protas_pct_tl']) / 100);
+                    $sheet->setCellValue("N{$rowNum}", ((float) $r['protas_pct_rkap']) / 100);
+                    $rowNum++;
+                }
+
+                // Subtotal per Regional
+                $rSub = $regGrp['subtotal'];
+                $sheet->setCellValue("B{$rowNum}", "Subtotal Reg {$regGrp['reg']}");
+                $sheet->mergeCells("B{$rowNum}:C{$rowNum}");
+                $sheet->setCellValue("D{$rowNum}", (float) $rSub['luas_real']);
+                $sheet->setCellValue("E{$rowNum}", (float) $rSub['prod_tl_ton']);
+                $sheet->setCellValue("F{$rowNum}", (float) $rSub['prod_rkap_ton']);
+                $sheet->setCellValue("G{$rowNum}", (float) $rSub['prod_real_ton']);
+                $sheet->setCellValue("H{$rowNum}", ((float) $rSub['pct_tl']) / 100);
+                $sheet->setCellValue("I{$rowNum}", ((float) $rSub['pct_rkap']) / 100);
+                $sheet->setCellValue("J{$rowNum}", (float) $rSub['protas_tl']);
+                $sheet->setCellValue("K{$rowNum}", (float) $rSub['protas_rkap']);
+                $sheet->setCellValue("L{$rowNum}", (float) $rSub['protas_real']);
+                $sheet->setCellValue("M{$rowNum}", ((float) $rSub['protas_pct_tl']) / 100);
+                $sheet->setCellValue("N{$rowNum}", ((float) $rSub['protas_pct_rkap']) / 100);
+                $sheet->getStyle("B{$rowNum}:N{$rowNum}")->applyFromArray([
+                    'font' => ['bold' => true, 'color' => ['rgb' => '334155']],
+                    'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'F8FAFC']],
+                ]);
+                $rowNum++;
+            }
+
+            // Subtotal per Komoditi
+            $sub = $grp['subtotal'];
+            $sheet->setCellValue("B{$rowNum}", "Subtotal {$comm}");
+            $sheet->mergeCells("B{$rowNum}:C{$rowNum}");
+            $sheet->setCellValue("D{$rowNum}", (float) $sub['luas_real']);
+            $sheet->setCellValue("E{$rowNum}", (float) $sub['prod_tl_ton']);
+            $sheet->setCellValue("F{$rowNum}", (float) $sub['prod_rkap_ton']);
+            $sheet->setCellValue("G{$rowNum}", (float) $sub['prod_real_ton']);
+            $sheet->setCellValue("H{$rowNum}", ((float) $sub['pct_tl']) / 100);
+            $sheet->setCellValue("I{$rowNum}", ((float) $sub['pct_rkap']) / 100);
+            $sheet->setCellValue("J{$rowNum}", (float) $sub['protas_tl']);
+            $sheet->setCellValue("K{$rowNum}", (float) $sub['protas_rkap']);
+            $sheet->setCellValue("L{$rowNum}", (float) $sub['protas_real']);
+            $sheet->setCellValue("M{$rowNum}", ((float) $sub['protas_pct_tl']) / 100);
+            $sheet->setCellValue("N{$rowNum}", ((float) $sub['protas_pct_rkap']) / 100);
+            $sheet->getStyle("B{$rowNum}:N{$rowNum}")->applyFromArray([
+                'font' => ['bold' => true],
+                'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'EFF6FF']],
+            ]);
+            $rowNum++;
+
+            $endRow = $rowNum - 1;
+            $sheet->setCellValue("A{$startRow}", $comm);
+            if ($endRow > $startRow) {
+                $sheet->mergeCells("A{$startRow}:A{$endRow}");
+            }
+            $sheet->getStyle("A{$startRow}:A{$endRow}")->applyFromArray([
+                'font' => ['bold' => true],
+                'alignment' => [
+                    'horizontal' => Alignment::HORIZONTAL_CENTER,
+                    'vertical' => Alignment::VERTICAL_CENTER,
+                ],
+            ]);
+        }
+
+        // Grand Total Row
+        $sheet->setCellValue("A{$rowNum}", 'GRAND TOTAL');
+        $sheet->mergeCells("A{$rowNum}:C{$rowNum}");
+        $sheet->setCellValue("D{$rowNum}", (float) $topCards['luas']['real']);
+        $sheet->setCellValue("E{$rowNum}", (float) $topCards['produksi']['thn_lalu']);
+        $sheet->setCellValue("F{$rowNum}", (float) $topCards['produksi']['rkap']);
+        $sheet->setCellValue("G{$rowNum}", (float) $topCards['produksi']['real']);
+        $sheet->setCellValue("H{$rowNum}", ((float) $topCards['produksi']['pct_tl']) / 100);
+        $sheet->setCellValue("I{$rowNum}", ((float) $topCards['produksi']['pct']) / 100);
+        $sheet->setCellValue("J{$rowNum}", (float) $topCards['protas']['thn_lalu']);
+        $sheet->setCellValue("K{$rowNum}", (float) $topCards['protas']['rkap']);
+        $sheet->setCellValue("L{$rowNum}", (float) $topCards['protas']['real']);
+        $sheet->setCellValue("M{$rowNum}", ((float) $topCards['protas']['pct_tl']) / 100);
+        $sheet->setCellValue("N{$rowNum}", ((float) $topCards['protas']['pct']) / 100);
+
+        $sheet->getStyle("A6:N{$rowNum}")->applyFromArray([
+            'borders' => [
+                'allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'CBD5E1']],
+            ],
+            'alignment' => ['vertical' => Alignment::VERTICAL_CENTER],
+        ]);
+        $sheet->getStyle("A{$rowNum}:N{$rowNum}")->applyFromArray([
+            'font' => ['bold' => true, 'color' => ['rgb' => '1E3A8A']],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'DBEAFE']],
+        ]);
+        $sheet->getStyle("B6:B" . ($rowNum - 1))->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle("D6:G{$rowNum}")->getNumberFormat()->setFormatCode('#,##0.00');
+        $sheet->getStyle("J6:L{$rowNum}")->getNumberFormat()->setFormatCode('#,##0.00');
+        $sheet->getStyle("H6:I{$rowNum}")->getNumberFormat()->setFormatCode('0%');
+        $sheet->getStyle("M6:N{$rowNum}")->getNumberFormat()->setFormatCode('0%');
+
+        foreach (range('A', 'N') as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+        $sheet->freezePane('D6');
+
+        $fileComm = count($komoditiSelected) > 1 ? 'MULTI' : $komoditiSelected[0];
+        $filename = "Perbandingan_Per_Kebun_{$fileComm}_{$tahunSelected}_{$bulanSelected}_" . date('Ymd_His') . '.xlsx';
+
+        return response()->streamDownload(function () use ($spreadsheet) {
+            $writer = new Xlsx($spreadsheet);
+            $writer->save('php://output');
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    private function sanitizeKomoditi($rawKomoditi, array $listKomoditi, array $fallback = ['KARET']): array
+    {
+        if (is_array($rawKomoditi)) {
+            $arr = array_map(fn($v) => strtoupper(trim((string) $v)), $rawKomoditi);
+        } elseif (is_string($rawKomoditi) && trim($rawKomoditi) !== '') {
+            $trimmed = strtoupper(trim($rawKomoditi));
+            if ($trimmed === 'ALL') {
+                return $listKomoditi;
+            }
+            $arr = array_map(fn($v) => strtoupper(trim($v)), explode(',', $trimmed));
+        } else {
+            return $fallback;
+        }
+
+        if (in_array('ALL', $arr, true)) {
+            return $listKomoditi;
+        }
+        $clean = array_values(array_intersect($listKomoditi, $arr));
+        return !empty($clean) ? $clean : $fallback;
     }
 
     /**
@@ -655,14 +972,14 @@ class ArealProduksiReplController extends Controller
         $bulanOp = ($modePeriode === 'single' || $modePeriode === 'hanya') ? '=' : '<=';
         $regs = is_array($reg) ? $reg : (empty($reg) || $reg === 'all' ? [] : [$reg]);
         $isAllReg = empty($regs) || in_array('all', $regs);
-        $komoditi = $komoditi ?: 'KARET';
+        $comms = is_array($komoditi) ? $komoditi : (empty($komoditi) || $komoditi === 'all' ? ['KARET'] : [$komoditi]);
 
         // 1. Data Kebun untuk Donut, Combo Chart, dan Bubble Chart (Cached 30 menit)
-        $cacheKeyReg = "areal_reg_" . md5($tahun . '_' . $bulan . '_' . implode(',', (array)$regs) . '_' . $komoditi . '_' . $modePeriode);
-        $kebunQuery = Cache::remember($cacheKeyReg, 1800, function () use ($tahun, $komoditi, $isAllReg, $regs, $bulanOp, $bulan) {
+        $cacheKeyReg = "areal_reg_v2_" . md5($tahun . '_' . $bulan . '_' . implode(',', (array)$regs) . '_' . implode(',', $comms) . '_' . $modePeriode);
+        $kebunQuery = Cache::remember($cacheKeyReg, 1800, function () use ($tahun, $comms, $isAllReg, $regs, $bulanOp, $bulan) {
             return DB::connection('looker')->table('vw_trend_kebun_dengan_pembanding')
                 ->where('tahun', $tahun)
-                ->where('komoditi', $komoditi)
+                ->whereIn('komoditi', $comms)
                 ->when(!$isAllReg, function ($q) use ($regs) {
                     return $q->whereIn('reg', $regs);
                 })
@@ -876,15 +1193,14 @@ class ArealProduksiReplController extends Controller
 
         $kebuns = is_array($kebun) ? $kebun : (empty($kebun) || $kebun === 'all' ? [] : [$kebun]);
         $isAllKebun = empty($kebuns) || in_array('all', $kebuns);
-        $komoditi = $komoditi ?: 'KARET';
+        $comms = is_array($komoditi) ? $komoditi : (empty($komoditi) || $komoditi === 'all' ? ['KARET', 'TEH', 'ARABICA', 'ROBUSTA'] : [$komoditi]);
+        $comms = array_values(array_unique(array_map('strtoupper', $comms)));
 
-        $cacheKeyRincian = "areal_rincian_" . md5($tahun . '_' . $bulan . '_' . implode(',', (array)$regs) . '_' . implode(',', (array)$kebuns) . '_' . $komoditi . '_' . $modePeriode);
-        $query = Cache::remember($cacheKeyRincian, 1800, function () use ($tahun, $komoditi, $isAllReg, $regs, $isAllKebun, $kebuns, $bulanOp, $bulan) {
+        $cacheKeyRincian = "areal_rincian_v3_" . md5($tahun . '_' . $bulan . '_' . implode(',', (array)$regs) . '_' . implode(',', (array)$kebuns) . '_' . implode(',', $comms) . '_' . $modePeriode);
+        $query = Cache::remember($cacheKeyRincian, 1800, function () use ($tahun, $comms, $isAllReg, $regs, $isAllKebun, $kebuns, $bulanOp, $bulan) {
             return DB::connection('looker')->table('vw_trend_kebun_dengan_pembanding')
                 ->where('tahun', $tahun)
-                ->when($komoditi !== 'all', function ($q) use ($komoditi) {
-                    return $q->where('komoditi', $komoditi);
-                })
+                ->whereIn('komoditi', $comms)
                 ->when(!$isAllReg, function ($q) use ($regs) {
                     return $q->whereIn('reg', $regs);
                 })
@@ -892,8 +1208,9 @@ class ArealProduksiReplController extends Controller
                     return $q->whereIn('kebun', $kebuns);
                 })
                 ->where('bulan', $bulanOp, $bulan)
-                ->groupBy('reg', 'kebun')
+                ->groupBy('komoditi', 'reg', 'kebun')
                 ->select(
+                    'komoditi',
                     'reg',
                     'kebun',
                     DB::raw('MAX(luas_real) as luas_real'),
@@ -903,11 +1220,12 @@ class ArealProduksiReplController extends Controller
                     DB::raw('SUM(produksi_rkap) as prod_rkap_kg'),
                     DB::raw('SUM(produksi_thn_lalu) as prod_thn_lalu_kg')
                 )
-                ->orderBy('kebun')
+                ->orderByRaw("FIELD(UPPER(komoditi), 'KARET', 'TEH', 'ARABICA', 'ROBUSTA'), CAST(reg AS UNSIGNED) ASC, reg ASC, kebun ASC")
                 ->get();
         });
 
         $rows = [];
+        $groupedMap = [];
         $totalLuasReal = 0;
         $totalLuasRkap = 0;
         $totalLuasTL = 0;
@@ -916,6 +1234,7 @@ class ArealProduksiReplController extends Controller
         $totalProdTLKg = 0;
 
         foreach ($query as $r) {
+            $comm = strtoupper(trim((string) $r->komoditi));
             $lReal = (float) $r->luas_real;
             $lRkap = (float) $r->luas_rkap;
             $lTL = (float) $r->luas_thn_lalu;
@@ -942,7 +1261,8 @@ class ArealProduksiReplController extends Controller
             $protasPctTL = $rawProtasTL > 0 ? round(($rawProtasReal / $rawProtasTL) * 100) : 0;
             $protasPctRkap = $rawProtasRkap > 0 ? round(($rawProtasReal / $rawProtasRkap) * 100) : 0;
 
-            $rows[] = [
+            $rowItem = [
+                'komoditi' => $comm,
                 'reg' => $r->reg,
                 'kebun' => $r->kebun,
                 'luas_real' => $lReal,
@@ -957,6 +1277,42 @@ class ArealProduksiReplController extends Controller
                 'protas_pct_tl' => $protasPctTL,
                 'protas_pct_rkap' => $protasPctRkap,
             ];
+            $rows[] = $rowItem;
+
+            if (!isset($groupedMap[$comm])) {
+                $groupedMap[$comm] = [
+                    'komoditi' => $comm,
+                    'rows' => [],
+                    'regions' => [],
+                    'luas_real' => 0, 'luas_rkap' => 0, 'luas_tl' => 0,
+                    'prod_real_kg' => 0, 'prod_rkap_kg' => 0, 'prod_tl_kg' => 0,
+                ];
+            }
+            $regKey = (string) $r->reg;
+            if (!isset($groupedMap[$comm]['regions'][$regKey])) {
+                $groupedMap[$comm]['regions'][$regKey] = [
+                    'reg' => $regKey,
+                    'rows' => [],
+                    'luas_real' => 0, 'luas_rkap' => 0, 'luas_tl' => 0,
+                    'prod_real_kg' => 0, 'prod_rkap_kg' => 0, 'prod_tl_kg' => 0,
+                ];
+            }
+
+            $groupedMap[$comm]['rows'][] = $rowItem;
+            $groupedMap[$comm]['luas_real'] += $lReal;
+            $groupedMap[$comm]['luas_rkap'] += $lRkap;
+            $groupedMap[$comm]['luas_tl'] += $lTL;
+            $groupedMap[$comm]['prod_real_kg'] += $pRealKg;
+            $groupedMap[$comm]['prod_rkap_kg'] += $pRkapKg;
+            $groupedMap[$comm]['prod_tl_kg'] += $pTLKg;
+
+            $groupedMap[$comm]['regions'][$regKey]['rows'][] = $rowItem;
+            $groupedMap[$comm]['regions'][$regKey]['luas_real'] += $lReal;
+            $groupedMap[$comm]['regions'][$regKey]['luas_rkap'] += $lRkap;
+            $groupedMap[$comm]['regions'][$regKey]['luas_tl'] += $lTL;
+            $groupedMap[$comm]['regions'][$regKey]['prod_real_kg'] += $pRealKg;
+            $groupedMap[$comm]['regions'][$regKey]['prod_rkap_kg'] += $pRkapKg;
+            $groupedMap[$comm]['regions'][$regKey]['prod_tl_kg'] += $pTLKg;
 
             $totalLuasReal += $lReal;
             $totalLuasRkap += $lRkap;
@@ -964,6 +1320,31 @@ class ArealProduksiReplController extends Controller
             $totalProdRealKg += $pRealKg;
             $totalProdRkapKg += $pRkapKg;
             $totalProdTLKg += $pTLKg;
+        }
+
+        $grouped = [];
+        foreach ($groupedMap as $comm => $g) {
+            $regionGroups = [];
+            foreach ($g['regions'] as $rg) {
+                $regionGroups[] = [
+                    'reg' => $rg['reg'],
+                    'rows' => $rg['rows'],
+                    'subtotal' => $this->computeRincianAggregate(
+                        $rg['luas_real'], $rg['luas_rkap'], $rg['luas_tl'],
+                        $rg['prod_real_kg'], $rg['prod_rkap_kg'], $rg['prod_tl_kg']
+                    ),
+                ];
+            }
+
+            $grouped[] = [
+                'komoditi' => $comm,
+                'rows' => $g['rows'],
+                'regions' => $regionGroups,
+                'subtotal' => $this->computeRincianAggregate(
+                    $g['luas_real'], $g['luas_rkap'], $g['luas_tl'],
+                    $g['prod_real_kg'], $g['prod_rkap_kg'], $g['prod_tl_kg']
+                ),
+            ];
         }
 
         $totalProdRealTon = $totalProdRealKg / 1000;
@@ -1000,6 +1381,37 @@ class ArealProduksiReplController extends Controller
         return [
             'topCards' => $topCards,
             'rows' => $rows,
+            'grouped' => $grouped,
+        ];
+    }
+
+    private function computeRincianAggregate(
+        float $luasReal,
+        float $luasRkap,
+        float $luasTL,
+        float $prodRealKg,
+        float $prodRkapKg,
+        float $prodTLKg
+    ): array {
+        $prodRealTon = $prodRealKg / 1000;
+        $prodRkapTon = $prodRkapKg / 1000;
+        $prodTLTon = $prodTLKg / 1000;
+        $rawProtasReal = $luasReal > 0 ? ($prodRealKg / $luasReal) : 0;
+        $rawProtasRkap = $luasRkap > 0 ? ($prodRkapKg / $luasRkap) : 0;
+        $rawProtasTL = $luasTL > 0 ? ($prodTLKg / $luasTL) : 0;
+
+        return [
+            'luas_real' => $luasReal,
+            'prod_tl_ton' => $prodTLTon,
+            'prod_rkap_ton' => $prodRkapTon,
+            'prod_real_ton' => $prodRealTon,
+            'pct_tl' => $prodTLTon > 0 ? round(($prodRealTon / $prodTLTon) * 100) : 0,
+            'pct_rkap' => $prodRkapTon > 0 ? round(($prodRealTon / $prodRkapTon) * 100) : 0,
+            'protas_tl' => $luasTL > 0 ? round($rawProtasTL, 2) : 0,
+            'protas_rkap' => $luasRkap > 0 ? round($rawProtasRkap, 2) : 0,
+            'protas_real' => $luasReal > 0 ? round($rawProtasReal, 2) : 0,
+            'protas_pct_tl' => $rawProtasTL > 0 ? round(($rawProtasReal / $rawProtasTL) * 100) : 0,
+            'protas_pct_rkap' => $rawProtasRkap > 0 ? round(($rawProtasReal / $rawProtasRkap) * 100) : 0,
         ];
     }
 }

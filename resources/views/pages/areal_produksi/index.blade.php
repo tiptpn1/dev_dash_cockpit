@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends(session('dfarm_embed') ? 'layouts.embed' : 'layouts.app')
 
 @section('title', 'Areal, Produksi & Produktivitas')
 
@@ -1159,14 +1159,48 @@
             </div>
         </div>
 
-        <!-- Komoditi Filter (For Tabs 2 & 4) -->
-        <div id="filterKomoditiWrapper" style="{{ in_array($activeTab, ['produktivitas_regional', 'rincian_kebun']) ? '' : 'display:none;' }}">
+        <!-- Komoditi Filter (Multi-select for Tabs 2 & 4) -->
+        <div id="filterKomoditiWrapper" class="flex items-center" style="{{ in_array($activeTab, ['produktivitas_regional', 'rincian_kebun']) ? '' : 'display:none;' }}">
             <span class="text-xs text-slate-400 font-bold mr-1">Komoditi:</span>
-            <select name="komoditi" id="selectKomoditi" class="filter-select" onchange="submitFilter()">
-                @foreach($listKomoditi as $c)
-                    <option value="{{ $c }}" {{ $komoditiSelected == $c ? 'selected' : '' }}>{{ $c }}</option>
-                @endforeach
-            </select>
+            <div class="multiselect-wrapper" id="multiselectKomoditi">
+                <div class="multiselect-trigger" onclick="toggleMultiselect('multiselectKomoditi')">
+                    <span class="multiselect-label-text">
+                        @php
+                            $commArr = is_array($komoditiSelected) ? $komoditiSelected : [$komoditiSelected];
+                            $commCount = count($commArr);
+                        @endphp
+                        @if($commCount == 0 || $commCount == count($listKomoditi))
+                            Semua Komoditi
+                        @elseif($commCount == 1)
+                            {{ $commArr[0] }}
+                        @else
+                            {{ $commCount }} Komoditi Dipilih
+                        @endif
+                    </span>
+                    <i class="fa-solid fa-chevron-down text-slate-400 text-[10px]"></i>
+                </div>
+                <div class="multiselect-dropdown">
+                    <div class="multiselect-actions">
+                        <button type="button" class="multiselect-action-btn" onclick="multiselectSelectAll('multiselectKomoditi', true)">Pilih Semua</button>
+                        <button type="button" class="multiselect-action-btn text-slate-400" onclick="multiselectSelectAll('multiselectKomoditi', false)">Reset</button>
+                    </div>
+                    <div class="multiselect-list custom-scroll">
+                        @foreach($listKomoditi as $c)
+                            <label class="multiselect-item">
+                                <input type="checkbox" name="komoditi[]" value="{{ $c }}" class="multiselect-checkbox"
+                                    {{ in_array($c, $commArr) ? 'checked' : '' }}
+                                    onchange="updateMultiselectDisplay('multiselectKomoditi', 'Komoditi', {{ count($listKomoditi) }}); updateKebunFilterByTab();">
+                                <span>{{ $c }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                    <div class="multiselect-footer">
+                        <button type="button" class="multiselect-apply-btn" onclick="submitFilter()">
+                            <i class="fa-solid fa-check"></i> Terapkan
+                        </button>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <!-- Tahun Filter -->
@@ -1729,9 +1763,16 @@
                 <div class="text-xs font-extrabold uppercase text-slate-200 tracking-wider">
                     TABEL PERBANDINGAN PER KEBUN
                 </div>
-                <!-- Quick Search Input -->
-                <div class="relative">
-                    <input type="text" id="tableSearchInput" onkeyup="filterKebunTable()" placeholder="Cari nama kebun..." class="px-3 py-1 text-xs rounded-lg bg-slate-800 text-white border border-slate-700 focus:outline-none focus:border-sky-400 w-48 font-medium">
+                <!-- Quick Search & Export Excel -->
+                <div class="flex items-center gap-2 flex-wrap">
+                    <div class="relative">
+                        <input type="text" id="tableSearchInput" onkeyup="filterKebunTable()" placeholder="Cari nama kebun..." class="px-3 py-1 text-xs rounded-lg bg-slate-800 text-white border border-slate-700 focus:outline-none focus:border-sky-400 w-48 font-medium">
+                    </div>
+                    <a href="{{ route('arealproduksi_repl.export_kebun_excel', ['tahun' => $tahunSelected, 'bulan' => $bulanSelected, 'mode_periode' => $modePeriode, 'komoditi' => implode(',', (array)$komoditiSelected), 'regional' => implode(',', (array)$regionalSelected), 'kebun' => implode(',', (array)$kebunSelected)]) }}"
+                       class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white shadow-sm transition hover:opacity-90"
+                       style="background: #166534; text-decoration: none;">
+                        <i class="fas fa-file-excel"></i> Export Excel
+                    </a>
                 </div>
             </div>
 
@@ -1739,6 +1780,7 @@
                 <table class="looker-table" id="rincianKebunTable">
                     <thead>
                         <tr>
+                            <th rowspan="2" style="text-align: left; width: 100px;">Komoditi</th>
                             <th rowspan="2" style="width: 45px;">Reg</th>
                             <th rowspan="2" style="text-align: left; width: 180px;">Kebun</th>
                             <th rowspan="2">Luas Real (Ha)</th>
@@ -1759,28 +1801,82 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @forelse($rincianData['rows'] as $r)
-                            <tr>
-                                <td class="text-center font-bold">{{ $r['reg'] }}</td>
-                                <td class="font-bold text-white kebun-name-cell">{{ $r['kebun'] }}</td>
-                                <td class="text-right num-font">{{ number_format($r['luas_real'], 2, ',', '.') }}</td>
-                                <td class="text-right num-font">{{ number_format($r['prod_tl_ton'], 2, ',', '.') }}</td>
-                                <td class="text-right num-font">{{ number_format($r['prod_rkap_ton'], 2, ',', '.') }}</td>
-                                <td class="text-right num-font font-bold text-white">{{ number_format($r['prod_real_ton'], 2, ',', '.') }}</td>
-                                <td class="text-center num-font {{ $getPctClass($r['pct_tl']) }}">{{ $r['pct_tl'] }}%</td>
-                                <td class="text-center num-font {{ $getPctClass($r['pct_rkap']) }}">{{ $r['pct_rkap'] }}%</td>
-                                <td class="text-right num-font">{{ number_format($r['protas_tl'], 2, ',', '.') }}</td>
-                                <td class="text-right num-font">{{ number_format($r['protas_rkap'], 2, ',', '.') }}</td>
-                                <td class="text-right num-font font-bold text-emerald-400">{{ number_format($r['protas_real'], 2, ',', '.') }}</td>
-                                <td class="text-center num-font {{ $getPctClass($r['protas_pct_tl']) }}">{{ $r['protas_pct_tl'] }}%</td>
-                                <td class="text-center num-font {{ $getPctClass($r['protas_pct_rkap']) }}">{{ $r['protas_pct_rkap'] }}%</td>
+                        @forelse($rincianData['grouped'] as $grp)
+                            @foreach($grp['regions'] as $regGrp)
+                                @foreach($regGrp['rows'] as $r)
+                                    <tr>
+                                        <td class="font-bold text-sky-300">{{ $r['komoditi'] }}</td>
+                                        <td class="text-center font-bold">{{ $r['reg'] }}</td>
+                                        <td class="font-bold text-white kebun-name-cell">{{ $r['kebun'] }}</td>
+                                        <td class="text-right num-font">{{ number_format($r['luas_real'], 2, ',', '.') }}</td>
+                                        <td class="text-right num-font">{{ number_format($r['prod_tl_ton'], 2, ',', '.') }}</td>
+                                        <td class="text-right num-font">{{ number_format($r['prod_rkap_ton'], 2, ',', '.') }}</td>
+                                        <td class="text-right num-font font-bold text-white">{{ number_format($r['prod_real_ton'], 2, ',', '.') }}</td>
+                                        <td class="text-center num-font {{ $getPctClass($r['pct_tl']) }}">{{ $r['pct_tl'] }}%</td>
+                                        <td class="text-center num-font {{ $getPctClass($r['pct_rkap']) }}">{{ $r['pct_rkap'] }}%</td>
+                                        <td class="text-right num-font">{{ number_format($r['protas_tl'], 2, ',', '.') }}</td>
+                                        <td class="text-right num-font">{{ number_format($r['protas_rkap'], 2, ',', '.') }}</td>
+                                        <td class="text-right num-font font-bold text-emerald-400">{{ number_format($r['protas_real'], 2, ',', '.') }}</td>
+                                        <td class="text-center num-font {{ $getPctClass($r['protas_pct_tl']) }}">{{ $r['protas_pct_tl'] }}%</td>
+                                        <td class="text-center num-font {{ $getPctClass($r['protas_pct_rkap']) }}">{{ $r['protas_pct_rkap'] }}%</td>
+                                    </tr>
+                                @endforeach
+                                @php $rSub = $regGrp['subtotal']; @endphp
+                                <tr class="subtotal-row" style="background: rgba(30, 58, 138, 0.25);">
+                                    <td colspan="3" class="font-bold text-slate-200 pl-4">Subtotal Reg {{ $regGrp['reg'] }} ({{ $grp['komoditi'] }})</td>
+                                    <td class="text-right num-font font-bold">{{ number_format($rSub['luas_real'], 2, ',', '.') }}</td>
+                                    <td class="text-right num-font font-bold">{{ number_format($rSub['prod_tl_ton'], 2, ',', '.') }}</td>
+                                    <td class="text-right num-font font-bold">{{ number_format($rSub['prod_rkap_ton'], 2, ',', '.') }}</td>
+                                    <td class="text-right num-font font-bold text-white">{{ number_format($rSub['prod_real_ton'], 2, ',', '.') }}</td>
+                                    <td class="text-center num-font font-bold {{ $getPctClass($rSub['pct_tl']) }}">{{ $rSub['pct_tl'] }}%</td>
+                                    <td class="text-center num-font font-bold {{ $getPctClass($rSub['pct_rkap']) }}">{{ $rSub['pct_rkap'] }}%</td>
+                                    <td class="text-right num-font font-bold">{{ number_format($rSub['protas_tl'], 2, ',', '.') }}</td>
+                                    <td class="text-right num-font font-bold">{{ number_format($rSub['protas_rkap'], 2, ',', '.') }}</td>
+                                    <td class="text-right num-font font-bold text-emerald-300">{{ number_format($rSub['protas_real'], 2, ',', '.') }}</td>
+                                    <td class="text-center num-font font-bold {{ $getPctClass($rSub['protas_pct_tl']) }}">{{ $rSub['protas_pct_tl'] }}%</td>
+                                    <td class="text-center num-font font-bold {{ $getPctClass($rSub['protas_pct_rkap']) }}">{{ $rSub['protas_pct_rkap'] }}%</td>
+                                </tr>
+                            @endforeach
+                            @php $sub = $grp['subtotal']; @endphp
+                            <tr class="table-total-row subtotal-row">
+                                <td colspan="3" class="font-black text-sky-200">Subtotal {{ $grp['komoditi'] }}</td>
+                                <td class="text-right num-font font-bold">{{ number_format($sub['luas_real'], 2, ',', '.') }}</td>
+                                <td class="text-right num-font font-bold">{{ number_format($sub['prod_tl_ton'], 2, ',', '.') }}</td>
+                                <td class="text-right num-font font-bold">{{ number_format($sub['prod_rkap_ton'], 2, ',', '.') }}</td>
+                                <td class="text-right num-font font-bold text-white">{{ number_format($sub['prod_real_ton'], 2, ',', '.') }}</td>
+                                <td class="text-center num-font font-bold {{ $getPctClass($sub['pct_tl']) }}">{{ $sub['pct_tl'] }}%</td>
+                                <td class="text-center num-font font-bold {{ $getPctClass($sub['pct_rkap']) }}">{{ $sub['pct_rkap'] }}%</td>
+                                <td class="text-right num-font font-bold">{{ number_format($sub['protas_tl'], 2, ',', '.') }}</td>
+                                <td class="text-right num-font font-bold">{{ number_format($sub['protas_rkap'], 2, ',', '.') }}</td>
+                                <td class="text-right num-font font-bold text-emerald-300">{{ number_format($sub['protas_real'], 2, ',', '.') }}</td>
+                                <td class="text-center num-font font-bold {{ $getPctClass($sub['protas_pct_tl']) }}">{{ $sub['protas_pct_tl'] }}%</td>
+                                <td class="text-center num-font font-bold {{ $getPctClass($sub['protas_pct_rkap']) }}">{{ $sub['protas_pct_rkap'] }}%</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="13" class="text-center py-6 text-slate-400">Tidak ada data untuk filter yang dipilih.</td>
+                                <td colspan="14" class="text-center py-6 text-slate-400">Tidak ada data untuk filter yang dipilih.</td>
                             </tr>
                         @endforelse
                     </tbody>
+                    @if(!empty($rincianData['grouped']))
+                        @php $gt = $rincianData['topCards']; @endphp
+                        <tfoot>
+                            <tr class="table-total-row">
+                                <td colspan="3" class="font-black text-white">GRAND TOTAL</td>
+                                <td class="text-right num-font font-black">{{ number_format($gt['luas']['real'], 2, ',', '.') }}</td>
+                                <td class="text-right num-font font-black">{{ number_format($gt['produksi']['thn_lalu'], 2, ',', '.') }}</td>
+                                <td class="text-right num-font font-black">{{ number_format($gt['produksi']['rkap'], 2, ',', '.') }}</td>
+                                <td class="text-right num-font font-black text-white">{{ number_format($gt['produksi']['real'], 2, ',', '.') }}</td>
+                                <td class="text-center num-font font-black {{ $getPctClass($gt['produksi']['pct_tl']) }}">{{ $gt['produksi']['pct_tl'] }}%</td>
+                                <td class="text-center num-font font-black {{ $getPctClass($gt['produksi']['pct']) }}">{{ $gt['produksi']['pct'] }}%</td>
+                                <td class="text-right num-font font-black">{{ number_format($gt['protas']['thn_lalu'], 2, ',', '.') }}</td>
+                                <td class="text-right num-font font-black">{{ number_format($gt['protas']['rkap'], 2, ',', '.') }}</td>
+                                <td class="text-right num-font font-black text-emerald-300">{{ number_format($gt['protas']['real'], 2, ',', '.') }}</td>
+                                <td class="text-center num-font font-black {{ $getPctClass($gt['protas']['pct_tl']) }}">{{ $gt['protas']['pct_tl'] }}%</td>
+                                <td class="text-center num-font font-black {{ $getPctClass($gt['protas']['pct']) }}">{{ $gt['protas']['pct'] }}%</td>
+                            </tr>
+                        </tfoot>
+                    @endif
                 </table>
             </div>
         </div>
@@ -1923,8 +2019,11 @@
         if (id === 'multiselectKebun') {
             updateKebunMultiselectDisplay();
         } else {
-            const prefix = id.includes('Regional') ? 'Regional' : 'Kebun';
+            const prefix = id.includes('Regional') ? 'Regional' : (id.includes('Komoditi') ? 'Komoditi' : 'Kebun');
             updateMultiselectDisplay(id, prefix, checkboxes.length);
+            if (id === 'multiselectKomoditi') {
+                updateKebunFilterByTab();
+            }
         }
     }
 
@@ -1936,7 +2035,7 @@
         if (!labelText) return;
 
         if (checked.length === 0 || checked.length === totalCount) {
-            labelText.textContent = prefix === 'Regional' ? 'Semua Regional' : 'Semua Kebun';
+            labelText.textContent = prefix === 'Regional' ? 'Semua Regional' : (prefix === 'Komoditi' ? 'Semua Komoditi' : 'Semua Kebun');
         } else if (checked.length === 1) {
             const val = checked[0].value;
             labelText.textContent = prefix === 'Regional' ? 'Regional ' + val : val;
@@ -1964,11 +2063,16 @@
         }
     }
 
+    function getSelectedKomoditis() {
+        const wrapper = document.getElementById('multiselectKomoditi');
+        if (!wrapper) return [];
+        return Array.from(wrapper.querySelectorAll('.multiselect-checkbox:checked')).map(cb => cb.value);
+    }
+
     // Filter daftar kebun berdasarkan Tab (Tab 3: Tampilkan SEMUA kebun; Tab 4: Tampilkan kebun sesuai komoditi terpilih)
     function updateKebunFilterByTab(tabId) {
         const activeTab = tabId || document.getElementById('activeTabInput').value;
-        const selectKomoditi = document.getElementById('selectKomoditi');
-        const selectedComm = selectKomoditi ? selectKomoditi.value : '';
+        const selectedComms = getSelectedKomoditis();
 
         const items = document.querySelectorAll('#multiselectKebun .kebun-item');
         items.forEach(it => {
@@ -1976,9 +2080,9 @@
                 // Tab 3 Trend Produksi: Bebas dari filter komoditi, tampilkan seluruh kebun
                 it.style.display = '';
             } else if (activeTab === 'rincian_kebun') {
-                // Tab 4 Rincian Kebun: Tampilkan hanya kebun yang menghasilkan komoditi terpilih
+                // Tab 4 Rincian Kebun: Tampilkan hanya kebun yang menghasilkan salah satu komoditi terpilih
                 const comms = (it.dataset.komoditi || '').split(',');
-                const matchesComm = !selectedComm || selectedComm === 'all' || comms.includes(selectedComm);
+                const matchesComm = selectedComms.length === 0 || selectedComms.some(c => comms.includes(c));
                 it.style.display = matchesComm ? '' : 'none';
             } else {
                 it.style.display = '';
@@ -1993,8 +2097,7 @@
         if (!wrapper) return;
         const q = query.toLowerCase();
         const activeTab = document.getElementById('activeTabInput').value;
-        const selectKomoditi = document.getElementById('selectKomoditi');
-        const selectedComm = selectKomoditi ? selectKomoditi.value : '';
+        const selectedComms = getSelectedKomoditis();
 
         const items = wrapper.querySelectorAll('.multiselect-item');
         items.forEach(it => {
@@ -2003,7 +2106,7 @@
 
             if (id === 'multiselectKebun' && activeTab === 'rincian_kebun') {
                 const comms = (it.dataset.komoditi || '').split(',');
-                const matchesComm = !selectedComm || selectedComm === 'all' || comms.includes(selectedComm);
+                const matchesComm = selectedComms.length === 0 || selectedComms.some(c => comms.includes(c));
                 it.style.display = (matchesQuery && matchesComm) ? '' : 'none';
             } else {
                 it.style.display = matchesQuery ? '' : 'none';
@@ -2026,6 +2129,10 @@
         const tr = table.querySelectorAll('tbody tr');
 
         tr.forEach(row => {
+            if (row.classList.contains('subtotal-row')) {
+                row.style.display = filter ? 'none' : '';
+                return;
+            }
             const td = row.getElementsByClassName('kebun-name-cell')[0];
             if (td) {
                 const txtValue = td.textContent || td.innerText;
