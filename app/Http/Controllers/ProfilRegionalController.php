@@ -6,6 +6,7 @@ use App\Models\ProfilRegionalTarget;
 use App\Models\ProfilRegionalUnit;
 use App\Models\RefPlantGroup;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
@@ -36,14 +37,50 @@ class ProfilRegionalController extends Controller
         'REG8' => 'Beberapa Kebun di Regional 8 kosong dikarenakan data karyawan tersebut berada pada SAP milik Palmco dan SGN.',
     ];
 
-    public function index(Request $request)
+    /**
+     * Kembalikan kode regional ('REG1'..'REG8') jika user adalah akun regional (Cockpit atau embed DFarm),
+     * atau null jika user HO (akses penuh).
+     */
+    private function resolveAllowedRegionalKode(Request $request): ?string
     {
-        return view('pages.profil_regional', $this->buildSummaryData());
+        if ($request->attributes->get('dfarm_embed') === true || $request->session()->get('dfarm_embed') === true) {
+            $dfarmReg = $request->attributes->get('dfarm_embed') === true
+                ? $request->attributes->get('dfarm_regional')
+                : $request->session()->get('dfarm_regional');
+            if (!empty($dfarmReg) && in_array((string) $dfarmReg, ['1', '2', '3', '4', '5', '6', '7', '8'], true)) {
+                return 'REG' . (string) $dfarmReg;
+            }
+            return null;
+        }
+
+        $user = Auth::guard('custom')->user();
+        $username = strtolower($user->username ?? '');
+        $userRegId = null;
+
+        if (preg_match('/^regional(\d+)$/i', $username, $matches)) {
+            $userRegId = (string) $matches[1];
+        } elseif (!empty($user->regional) && is_numeric($user->regional)) {
+            $userRegId = (string) $user->regional;
+        }
+
+        if (!empty($userRegId) && in_array((string) $userRegId, ['1', '2', '3', '4', '5', '6', '7', '8'], true)) {
+            return 'REG' . $userRegId;
+        }
+
+        return null;
     }
 
-    public function exportSummaryExcel()
+    public function index(Request $request)
     {
-        $data = $this->buildSummaryData();
+        $allowedRegKode = $this->resolveAllowedRegionalKode($request);
+
+        return view('pages.profil_regional', $this->buildSummaryData($allowedRegKode));
+    }
+
+    public function exportSummaryExcel(Request $request)
+    {
+        $allowedRegKode = $this->resolveAllowedRegionalKode($request);
+        $data = $this->buildSummaryData($allowedRegKode);
         $allGroups = $data['allGroups'];
         $grandTotals = $data['grandTotals'];
 
@@ -254,7 +291,7 @@ class ProfilRegionalController extends Controller
         ]);
     }
 
-    private function buildSummaryData(): array
+    private function buildSummaryData(?string $allowedRegKode = null): array
     {
         $allUnits = ProfilRegionalUnit::orderBy('urutan_regional')
             ->orderBy('id')
@@ -378,6 +415,8 @@ class ProfilRegionalController extends Controller
                 $grandTotals[$key] += $groupTotals[$key];
             }
 
+            $visibleUnits = ($allowedRegKode === null || $kode === $allowedRegKode) ? $unitList : [];
+
             $groupPayload = [
                 'kode' => $kode,
                 'nama' => $first->regional_nama,
@@ -385,13 +424,13 @@ class ProfilRegionalController extends Controller
                 'totals' => $groupTotals,
                 'job_level' => $groupJobLevel,
                 'note' => self::REGIONAL_NOTES[$kode] ?? null,
-                'units' => $unitList,
+                'units' => $visibleUnits,
             ];
 
             $allGroups[] = $groupPayload;
 
-            // Head Office hanya masuk di Executive Summary, tidak dibuatkan tab khusus
-            if ($kode !== 'HO') {
+            // Head Office hanya masuk di Executive Summary; user regional hanya mendapat tab regionalnya sendiri
+            if ($kode !== 'HO' && ($allowedRegKode === null || $kode === $allowedRegKode)) {
                 $regionalTabs[] = $groupPayload;
             }
         }
@@ -413,6 +452,7 @@ class ProfilRegionalController extends Controller
             'regionalTabs' => $regionalTabs,
             'bodMatrix' => $hrisData['bod_matrix'],
             'bodRegionals' => $bodRegionals,
+            'allowedRegKode' => $allowedRegKode,
         ];
     }
 
@@ -497,6 +537,8 @@ class ProfilRegionalController extends Controller
 
     public function employees(Request $request)
     {
+        $allowedRegKode = $this->resolveAllowedRegionalKode($request);
+
         $plantGroupMap = $this->buildPlantGroupMap();
         $allUnits = ProfilRegionalUnit::all();
         $plantToRegional = [];
@@ -513,6 +555,21 @@ class ProfilRegionalController extends Controller
         $filterJlBucket = strtolower(trim((string) $request->query('job_level_bucket', '')));
         $filterBodLevel = trim((string) $request->query('bod_level', ''));
         $filterJobGroup = trim((string) $request->query('job_group', ''));
+
+        if ($allowedRegKode !== null) {
+            if ($filterRegional !== '' && $filterRegional !== $allowedRegKode) {
+                return response()->json(['error' => 'Akses ditolak untuk regional lain.', 'employees' => []], 403);
+            }
+            if ($filterPlant !== '' && $filterPlant !== '-') {
+                $plantReg = strtoupper((string) ($plantToRegional[$filterPlant] ?? ''));
+                if ($plantReg !== $allowedRegKode) {
+                    return response()->json(['error' => 'Akses ditolak untuk unit kebun regional lain.', 'employees' => []], 403);
+                }
+            }
+            if ($filterRegional === '' && ($filterPlant === '' || $filterPlant === '-')) {
+                $filterRegional = $allowedRegKode;
+            }
+        }
 
         // Kumpulkan semua area_kode HRIS yang cocok dengan plant / regional target
         $reverseMap = [];

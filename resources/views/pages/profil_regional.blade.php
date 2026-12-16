@@ -1099,8 +1099,9 @@
                                         $t = $grp['totals'];
                                         $pctRkap = $t['sga_rkap'] > 0 ? ($t['sga_jml'] / $t['sga_rkap']) * 100 : 0;
                                         $pctRev = $t['revenue'] > 0 ? ($t['sga_jml'] / $t['revenue']) * 100 : 0;
+                                        $canOpenRow = empty($allowedRegKode) || $grp['kode'] === $allowedRegKode;
                                     @endphp
-                                    <tr class="clickable-row" onclick="openRegionalModal('{{ $grp['kode'] }}', 'all')">
+                                    <tr class="{{ $canOpenRow ? 'clickable-row' : '' }}" @if($canOpenRow) onclick="openRegionalModal('{{ $grp['kode'] }}', 'all')" @else style="cursor: default;" title="Rincian kebun hanya tersedia untuk regional Anda" @endif>
                                         <td class="font-bold">
                                             {{ $grp['nama'] }}
                                             @if ($grp['kode'] === 'HO')
@@ -1533,6 +1534,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script>
         const ALL_GROUPS = @json($allGroups);
+        const ALLOWED_REG_KODE = @json($allowedRegKode ?? null);
         const BOD_MATRIX = @json($bodMatrix ?? []);
         const BOD_REGIONALS = @json($bodRegionals ?? []);
         const GROUP_MAP = {};
@@ -1644,6 +1646,7 @@
         }
 
         function toggleJobLevelRegion(kode) {
+            if (ALLOWED_REG_KODE && kode !== ALLOWED_REG_KODE) return;
             if (expandedJobLevelRegions.has(kode)) {
                 expandedJobLevelRegions.delete(kode);
             } else {
@@ -1653,7 +1656,11 @@
         }
 
         function expandAllJobLevel() {
-            ALL_GROUPS.forEach(g => expandedJobLevelRegions.add(g.kode));
+            ALL_GROUPS.forEach(g => {
+                if (!ALLOWED_REG_KODE || g.kode === ALLOWED_REG_KODE) {
+                    expandedJobLevelRegions.add(g.kode);
+                }
+            });
             renderModalTable();
         }
 
@@ -1663,6 +1670,7 @@
         }
 
         function openRegionalModal(kode, metric) {
+            if (ALLOWED_REG_KODE && kode !== ALLOWED_REG_KODE) return;
             const group = GROUP_MAP[kode];
             if (!group) return;
 
@@ -2150,17 +2158,18 @@
                 jlCols.forEach(k => { grand[k] += regJl[k] || 0; });
                 grand.total += regJl.total || 0;
 
-                const isExpanded = expandedJobLevelRegions.has(g.kode) || (query && matchingUnits.length > 0 && !regMatch);
+                const canExpand = !ALLOWED_REG_KODE || g.kode === ALLOWED_REG_KODE;
+                const isExpanded = canExpand && (expandedJobLevelRegions.has(g.kode) || (query && matchingUnits.length > 0 && !regMatch));
                 const regCells = jlCols.map(k => `<td class="text-num">${fmtCell(regJl[k] || 0)}</td>`).join('');
 
                 htmlRows += `
-                    <tr class="pr-jl-parent-row ${isExpanded ? 'expanded' : ''}" onclick="toggleJobLevelRegion('${g.kode}')">
+                    <tr class="pr-jl-parent-row ${isExpanded ? 'expanded' : ''}" ${canExpand ? `onclick="toggleJobLevelRegion('${g.kode}')"` : 'style="cursor: default;"'}>
                         <td class="pr-sticky-1">${visibleRegionalCount}</td>
                         <td class="pr-sticky-2" style="left: 44px; min-width: 260px; box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.12);">
-                            <span class="pr-jl-toggle"><i class="fas fa-chevron-${isExpanded ? 'down' : 'right'}"></i></span>
+                            ${canExpand ? `<span class="pr-jl-toggle"><i class="fas fa-chevron-${isExpanded ? 'down' : 'right'}"></i></span>` : `<span class="pr-jl-toggle" style="opacity:0.35;"><i class="fas fa-lock text-xs"></i></span>`}
                             <i class="fas fa-folder${isExpanded ? '-open' : ''} text-amber-500 mr-1.5"></i>
                             <span>${g.nama}</span>
-                            <span class="ml-1.5 text-[11px] font-normal text-slate-400">(${(g.units || []).length} unit)</span>
+                            ${canExpand ? `<span class="ml-1.5 text-[11px] font-normal text-slate-400">(${(g.units || []).length} unit)</span>` : ''}
                         </td>
                         ${regCells}
                         <td class="text-num font-bold text-emerald-800">${fmtInt(regJl.total || 0)}</td>
