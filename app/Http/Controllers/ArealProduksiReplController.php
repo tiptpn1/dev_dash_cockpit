@@ -20,8 +20,10 @@ class ArealProduksiReplController extends Controller
      */
     private function resolveRegionalScope(Request $request): array
     {
-        if ($request->session()->get('dfarm_embed') === true) {
-            $dfarmReg = $request->session()->get('dfarm_regional');
+        if ($request->attributes->get('dfarm_embed') === true || $request->session()->get('dfarm_embed') === true) {
+            $dfarmReg = $request->attributes->get('dfarm_embed') === true
+                ? $request->attributes->get('dfarm_regional')
+                : $request->session()->get('dfarm_regional');
             $userRegId = (!empty($dfarmReg) && in_array((string) $dfarmReg, ['1', '2', '3', '4', '5', '6', '7', '8'], true))
                 ? (string) $dfarmReg
                 : null;

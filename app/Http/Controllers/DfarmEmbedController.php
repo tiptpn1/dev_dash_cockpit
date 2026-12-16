@@ -3,37 +3,37 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 class DfarmEmbedController extends Controller
 {
     /**
      * Gateway masuk dari DFarm ke /arealproduksi_repl via signed link (HMAC-SHA256).
+     * Merender langsung agar tetap berhasil di iframe lintas-origin meski cookie SameSite dibatasi.
      */
-    public function enterArealProduksi(Request $request)
+    public function enterArealProduksi(Request $request): Response
     {
         $this->validateAndInitEmbedSession($request);
 
-        return redirect()->route('arealproduksi_repl');
+        $response = app()->call([app(ArealProduksiReplController::class), 'index'], ['request' => $request]);
+
+        return $this->applyEmbedHeaders($response);
     }
 
     /**
      * Gateway masuk dari DFarm ke /profil-regional via signed link (HMAC-SHA256).
      */
-    public function enterProfilRegional(Request $request)
+    public function enterProfilRegional(Request $request): Response
     {
         $this->validateAndInitEmbedSession($request);
 
-        return redirect()->route('profil_regional');
+        $response = app()->call([app(ProfilRegionalController::class), 'index'], ['request' => $request]);
+
+        return $this->applyEmbedHeaders($response);
     }
 
     /**
-     * Validasi parameter token DFarm (uid, reg, exp, sig) dan simpan scope di session.
-     *
-     * Query params:
-     * - uid : ID/NIK/username user di DFarm
-     * - reg : 'HO' (semua regional) atau kode regional ('1'..'8', 'R2', 'REG2', dll.)
-     * - exp : Unix timestamp kedaluwarsa token
-     * - sig : hash_hmac('sha256', "{$uid}|{$reg}|{$exp}", DFARM_EMBED_SECRET)
+     * Validasi parameter token DFarm (uid, reg, exp, sig) dan simpan scope di request + session.
      */
     private function validateAndInitEmbedSession(Request $request): void
     {
@@ -71,12 +71,25 @@ class DfarmEmbedController extends Controller
             abort(403, 'Parameter regional DFarm tidak dikenali.');
         }
 
+        $request->attributes->set('dfarm_embed', true);
+        $request->attributes->set('dfarm_regional', $normalizedReg);
+
         $request->session()->put([
             'dfarm_embed' => true,
             'dfarm_uid' => $uid,
             'dfarm_regional' => $normalizedReg, // null = HO (semua regional), '1'..'8' = Regional tertentu
             'dfarm_embed_at' => $now,
         ]);
+    }
+
+    private function applyEmbedHeaders($result): Response
+    {
+        $response = $result instanceof Response ? $result : response($result);
+        $ancestors = trim((string) config('dfarm.frame_ancestors', "'self'"));
+        $response->headers->set('Content-Security-Policy', "frame-ancestors {$ancestors};");
+        $response->headers->remove('X-Frame-Options');
+
+        return $response;
     }
 
     /**

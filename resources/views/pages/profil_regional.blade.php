@@ -1,4 +1,4 @@
-@extends(session('dfarm_embed') ? 'layouts.embed' : 'layouts.app')
+@extends((request()->attributes->get('dfarm_embed') || session('dfarm_embed')) ? 'layouts.embed' : 'layouts.app')
 
 @section('title', 'Profil Regional')
 
