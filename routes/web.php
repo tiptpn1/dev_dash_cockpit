@@ -189,6 +189,7 @@ Route::middleware('auth:custom')->group(function () {
 
     Route::get('/skyview', [PageController::class, 'skyview'])->name('skyview');
     Route::get('/exec_summary', [PageController::class, 'exec_summary'])->name('exec_summary');
+    Route::get('/profil-kinerja-komoditi', [\App\Http\Controllers\ProfilKinerjaKomoditiController::class, 'index'])->name('profil_kinerja_komoditi');
 
     // Profil Regional Table (CRUD)
     Route::get('/profil-regional-table', [ProfilRegionalController::class, 'manage'])->name('profil_regional_table');
