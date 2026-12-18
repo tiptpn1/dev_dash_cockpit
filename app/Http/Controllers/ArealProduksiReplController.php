@@ -83,7 +83,7 @@ class ArealProduksiReplController extends Controller
         $listRegional = $isRegionalUser ? [(string)$userRegId] : $listRegionalMaster;
 
         $listKomoditi = ['KARET', 'TEH', 'ARABICA', 'ROBUSTA'];
-        $allowedTabs = ['summary', 'produktivitas_regional', 'trend_produksi', 'rincian_kebun'];
+        $allowedTabs = ['summary', 'produktivitas_regional', 'rincian_kebun'];
         $allowedModes = ['sd', 'single'];
 
         // Handler jika form disubmit via POST (PRG: Post-Redirect-Get untuk mencegah URL terekspos dan Reflected XSS)

@@ -25,8 +25,8 @@
 
     <style>
         /* ============================================================
-               DARK COMMAND-CENTER THEME (LOOKER & COCKPIT PREMIUM EDITION)
-               ============================================================ */
+                   DARK COMMAND-CENTER THEME (LOOKER & COCKPIT PREMIUM EDITION)
+                   ============================================================ */
         :root {
             --bg-main: #070e1e;
             --bg-panel: #0d1b34;
@@ -280,8 +280,8 @@
         }
 
         /* ============================================================
-               TAB 2: MATRIX GRADIENT CARDS & CAPAIAN INDICATORS
-               ============================================================ */
+                   TAB 2: MATRIX GRADIENT CARDS & CAPAIAN INDICATORS
+                   ============================================================ */
         .matrix-wrapper {
             overflow-x: auto;
             width: 100%;
@@ -692,8 +692,8 @@
         }
 
         /* ============================================================
-               THEME TOGGLE BUTTON STYLES
-               ============================================================ */
+                   THEME TOGGLE BUTTON STYLES
+                   ============================================================ */
         .theme-toggle-btn {
             display: inline-flex;
             align-items: center;
@@ -748,9 +748,9 @@
         }
 
         /* ============================================================
-               LIGHT MODE OVERRIDES (SCOPED TO body.theme-light)
-               Tema gelap default tetap 100% utuh tanpa perubahan
-               ============================================================ */
+                   LIGHT MODE OVERRIDES (SCOPED TO body.theme-light)
+                   Tema gelap default tetap 100% utuh tanpa perubahan
+                   ============================================================ */
         body.theme-light {
             --bg-main: #f1f5f9;
             --bg-panel: #ffffff;
@@ -1162,10 +1162,12 @@
                     onclick="switchTab('produktivitas_regional')">
                     <i class="fa-solid fa-chart-column"></i> Produktivitas Regional
                 </button>
+                {{-- Disembunyikan sementara
                 <button type="button" class="tab-btn {{ $activeTab == 'trend_produksi' ? 'active' : '' }}"
                     onclick="switchTab('trend_produksi')">
                     <i class="fa-solid fa-arrow-trend-up"></i> Trend Produksi
                 </button>
+                --}}
                 <button type="button" class="tab-btn {{ $activeTab == 'rincian_kebun' ? 'active' : '' }}"
                     onclick="switchTab('rincian_kebun')">
                     <i class="fa-solid fa-table-list"></i> Rincian Per Kebun
@@ -1388,8 +1390,8 @@
 
 
         <!-- ===================================================================
-                 TAB 1: SUMMARY (AREAL, PRODUKSI & PRODUKTIVITAS)
-                 =================================================================== -->
+                     TAB 1: SUMMARY (AREAL, PRODUKSI & PRODUKTIVITAS)
+                     =================================================================== -->
         <div id="tab-summary" class="tab-panel {{ $activeTab == 'summary' ? 'active' : '' }}">
 
             <div class="header-glow-title mb-6">
@@ -1515,7 +1517,7 @@
                         <tbody>
                             @foreach(['KARET', 'TEH', 'ARABICA', 'ROBUSTA'] as $idx => $comm)
                                 @php 
-                                                                                                $group = $summaryData['tabelRegional'][$comm];
+                                                                                                                                $group = $summaryData['tabelRegional'][$comm];
                                     $rowCount = count($group['rows']);
                                 @endphp
                                 @foreach($group['rows'] as $rIdx => $row)
@@ -1601,8 +1603,8 @@
 
 
         <!-- ===================================================================
-                 TAB 2: PRODUKTIVITAS REGIONAL
-                 =================================================================== -->
+                     TAB 2: PRODUKTIVITAS REGIONAL
+                     =================================================================== -->
         <div id="tab-produktivitas_regional" class="tab-panel {{ $activeTab == 'produktivitas_regional' ? 'active' : '' }}">
 
             <div class="header-glow-title mb-6">
@@ -1759,8 +1761,8 @@
 
 
         <!-- ===================================================================
-                 TAB 3: TREND PRODUKSI (4 CHARTS KOMODITI)
-                 =================================================================== -->
+                     TAB 3: TREND PRODUKSI (4 CHARTS KOMODITI)
+                     =================================================================== -->
         <div id="tab-trend_produksi" class="tab-panel {{ $activeTab == 'trend_produksi' ? 'active' : '' }}">
 
             <div class="header-glow-title mb-6">
@@ -1807,8 +1809,8 @@
 
 
         <!-- ===================================================================
-                 TAB 4: RINCIAN PER KEBUN
-                 =================================================================== -->
+                     TAB 4: RINCIAN PER KEBUN
+                     =================================================================== -->
         <div id="tab-rincian_kebun" class="tab-panel {{ $activeTab == 'rincian_kebun' ? 'active' : '' }}">
 
             <div class="header-glow-title mb-6">
@@ -2197,8 +2199,8 @@
     </div>
 
     <!-- ===================================================================
-             JAVASCRIPT: TAB SWITCHING, FILTERS & APEXCHARTS
-             =================================================================== -->
+                 JAVASCRIPT: TAB SWITCHING, FILTERS & APEXCHARTS
+                 =================================================================== -->
     <script>
         // =================================================================
         // THEME MANAGEMENT (Dark / Light Mode Toggle & LocalStorage Persistence)
@@ -3087,38 +3089,38 @@
                         const dividerColor = isLight ? 'rgba(0, 0, 0, 0.1)' : 'rgba(255, 255, 255, 0.1)';
 
                         return `
-                            <div style="background: ${tooltipBg}; border: 1px solid ${tooltipBorderColor}; border-radius: 8px; padding: 12px 14px; box-shadow: 0 10px 25px rgba(0,0,0,${isLight ? '0.12' : '0.7'}); min-width: 220px; font-family: 'Plus Jakarta Sans', sans-serif;">
-                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; border-bottom: 1px solid ${dividerColor}; padding-bottom: 6px;">
-                                    <span style="font-weight: 800; font-size: 13px; color: ${tooltipTitleColor}; letter-spacing: 0.3px;">${data.kebunName}</span>
-                                    <span style="font-size: 10px; font-weight: 800; color: ${badgeColor}; background: ${badgeBg}; border: 1px solid ${badgeBorder}; padding: 2px 7px; border-radius: 9999px;">
-                                        ${badgeIcon} ${badgeText}
-                                    </span>
-                                </div>
-                                <div style="font-size: 11px; line-height: 1.6; color: ${tooltipTextColor}; font-family: 'JetBrains Mono', monospace;">
-                                    <div style="display: flex; justify-content: space-between; background: ${rowBg}; padding: 2px 6px; border-radius: 4px; margin-bottom: 4px;">
-                                        <span style="color: ${tooltipTextColor}; font-weight: 600;">Protas Real:</span>
-                                        <strong style="color: ${badgeColor}; font-size: 12px;">${Number(data.protas).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Kg/Ha</strong>
+                                <div style="background: ${tooltipBg}; border: 1px solid ${tooltipBorderColor}; border-radius: 8px; padding: 12px 14px; box-shadow: 0 10px 25px rgba(0,0,0,${isLight ? '0.12' : '0.7'}); min-width: 220px; font-family: 'Plus Jakarta Sans', sans-serif;">
+                                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; border-bottom: 1px solid ${dividerColor}; padding-bottom: 6px;">
+                                        <span style="font-weight: 800; font-size: 13px; color: ${tooltipTitleColor}; letter-spacing: 0.3px;">${data.kebunName}</span>
+                                        <span style="font-size: 10px; font-weight: 800; color: ${badgeColor}; background: ${badgeBg}; border: 1px solid ${badgeBorder}; padding: 2px 7px; border-radius: 9999px;">
+                                            ${badgeIcon} ${badgeText}
+                                        </span>
                                     </div>
-                                    <div style="display: flex; justify-content: space-between;">
-                                        <span style="color: ${tooltipTextColor};">Luas Areal:</span>
-                                        <strong style="color: ${numColor};">${Number(data.x).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Ha</strong>
+                                    <div style="font-size: 11px; line-height: 1.6; color: ${tooltipTextColor}; font-family: 'JetBrains Mono', monospace;">
+                                        <div style="display: flex; justify-content: space-between; background: ${rowBg}; padding: 2px 6px; border-radius: 4px; margin-bottom: 4px;">
+                                            <span style="color: ${tooltipTextColor}; font-weight: 600;">Protas Real:</span>
+                                            <strong style="color: ${badgeColor}; font-size: 12px;">${Number(data.protas).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Kg/Ha</strong>
+                                        </div>
+                                        <div style="display: flex; justify-content: space-between;">
+                                            <span style="color: ${tooltipTextColor};">Luas Areal:</span>
+                                            <strong style="color: ${numColor};">${Number(data.x).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Ha</strong>
+                                        </div>
+                                        <div style="display: flex; justify-content: space-between;">
+                                            <span style="color: ${tooltipTextColor};">Produksi:</span>
+                                            <strong style="color: ${numColor};">${Number(data.y).toLocaleString('id-ID')} Kg</strong>
+                                        </div>
+                                        ${targetProtasRkap > 0 ? `
+                                        <div style="display: flex; justify-content: space-between; border-top: 1px dashed ${dividerColor}; margin-top: 4px; padding-top: 4px;">
+                                            <span style="color: #d97706;">Target RKAP:</span>
+                                            <strong style="color: #d97706;">${Number(targetProtasRkap).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Kg/Ha</strong>
+                                        </div>
+                                        <div style="display: flex; justify-content: space-between;">
+                                            <span style="color: ${tooltipTextColor};">Rasio vs Target:</span>
+                                            <strong style="color: ${badgeColor};">${diffPct.toFixed(1)}% (${diffProtas >= 0 ? '+' : ''}${Number(diffProtas.toFixed(1)).toLocaleString('id-ID')} Kg/Ha)</strong>
+                                        </div>
+                                        ` : ''}
                                     </div>
-                                    <div style="display: flex; justify-content: space-between;">
-                                        <span style="color: ${tooltipTextColor};">Produksi:</span>
-                                        <strong style="color: ${numColor};">${Number(data.y).toLocaleString('id-ID')} Kg</strong>
-                                    </div>
-                                    ${targetProtasRkap > 0 ? `
-                                    <div style="display: flex; justify-content: space-between; border-top: 1px dashed ${dividerColor}; margin-top: 4px; padding-top: 4px;">
-                                        <span style="color: #d97706;">Target RKAP:</span>
-                                        <strong style="color: #d97706;">${Number(targetProtasRkap).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Kg/Ha</strong>
-                                    </div>
-                                    <div style="display: flex; justify-content: space-between;">
-                                        <span style="color: ${tooltipTextColor};">Rasio vs Target:</span>
-                                        <strong style="color: ${badgeColor};">${diffPct.toFixed(1)}% (${diffProtas >= 0 ? '+' : ''}${Number(diffProtas.toFixed(1)).toLocaleString('id-ID')} Kg/Ha)</strong>
-                                    </div>
-                                    ` : ''}
-                                </div>
-                            </div>`;
+                                </div>`;
                     }
                 },
                 grid: { borderColor: 'rgba(255, 255, 255, 0.08)' }
