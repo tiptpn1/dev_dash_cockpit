@@ -326,6 +326,8 @@ class AiResponseController extends Controller
                     curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($requestData));
                     curl_setopt($ch, CURLOPT_RETURNTRANSFER, false);
                     curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+                    // Cloudbric WAF memblokir request tanpa User-Agent (400 Bad Request)
+                    curl_setopt($ch, CURLOPT_USERAGENT, 'AgrinavCockpit/1.0');
                     curl_setopt($ch, CURLOPT_HTTPHEADER, [
                         'Content-Type: application/json',
                         'Accept: text/event-stream',
