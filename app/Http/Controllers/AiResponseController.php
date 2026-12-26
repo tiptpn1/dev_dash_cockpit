@@ -290,6 +290,9 @@ class AiResponseController extends Controller
 
                     while (ob_get_level() > 0) { @ob_end_flush(); }
                     ob_implicit_flush(true);
+                    // Flush initial SSE comment so Nginx/PHP-FPM opens the stream immediately
+                    echo ": stream-open\n\n";
+                    flush();
 
                     // Kalau token gagal didapat, kirim error langsung
                     if (empty($token)) {

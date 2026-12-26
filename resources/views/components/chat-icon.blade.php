@@ -589,6 +589,59 @@ document.addEventListener('DOMContentLoaded', function() {
                 });
             };
 
+            // Format pageContext in JS (mirrors AiResponseController::formatContextForAI) for direct ai-be calls
+            function buildDirectMessage(userMsg, summary, full) {
+                if (!summary) return userMsg;
+                const parts = [];
+                if (summary.page) parts.push(`📍 Halaman: ${summary.page}`);
+                if (summary.user) parts.push(`👤 User: ${summary.user}`);
+                if (Array.isArray(summary.dataAvailable) && summary.dataAvailable.length) {
+                    parts.push(`📊 Data tersedia: ${summary.dataAvailable.join(', ')}`);
+                }
+                if (Array.isArray(summary.tables) && summary.tables.length) {
+                    parts.push('\n📋 Detail Tabel:');
+                    summary.tables.forEach(t => parts.push('  - ' + t));
+                    const firstTable = full && full.data && Array.isArray(full.data.tables) && full.data.tables[0];
+                    if (firstTable && Array.isArray(firstTable.visibleRows) && firstTable.visibleRows.length) {
+                        parts.push('\n📄 Sample data (3 baris pertama):');
+                        parts.push(JSON.stringify(firstTable.visibleRows.slice(0, 3)));
+                    }
+                }
+                if (Array.isArray(summary.charts) && summary.charts.length) {
+                    parts.push('\n📈 Chart/Grafik:');
+                    summary.charts.forEach(c => parts.push('  - ' + c));
+                }
+                if (Array.isArray(summary.statistics) && summary.statistics.length) {
+                    parts.push('\n📊 Statistik/Metrik:');
+                    summary.statistics.forEach(s => parts.push(`  - ${s.label}: ${s.value}`));
+                }
+                if (Array.isArray(summary.filters) && summary.filters.length) {
+                    parts.push('\n🔍 Filter Aktif:');
+                    summary.filters.forEach(f => parts.push('  - ' + f));
+                }
+                if (!parts.length) return userMsg;
+                return parts.join('\n') + '\n\n---\n\nPertanyaan User: ' + userMsg +
+                    '\n\n[INSTRUKSI UNTUK AI: Gunakan data context di atas sebagai referensi untuk menjawab pertanyaan user. Jika user bertanya tentang data, chart, atau informasi di halaman ini, gunakan informasi yang tersedia di context. Jawab dalam Bahasa Indonesia.]';
+            }
+
+            async function getChatDirectCreds(force = false) {
+                const cache = window.__chatDirectCreds || (window.__chatDirectCreds = { token: null, expiresAt: 0, url: null, agent: null, disabled: false });
+                const nowSec = Math.floor(Date.now() / 1000);
+                if (!force && cache.token && cache.expiresAt - nowSec > 300) return cache;
+                const r = await fetch('/ai/token' + (force ? '?refresh=1' : ''), {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' }
+                });
+                if (!r.ok) throw new Error('token HTTP ' + r.status);
+                const j = await r.json();
+                if (!j.token || !j.url) throw new Error('token payload invalid');
+                cache.token = j.token;
+                cache.expiresAt = j.expiresAt || (nowSec + 3600);
+                cache.url = j.url;
+                cache.agent = j.agent || 'agrinav_agent';
+                return cache;
+            }
+
             try {
                 const requestBody = { 
                     message: message,
@@ -604,8 +657,8 @@ document.addEventListener('DOMContentLoaded', function() {
                         full: fullContext
                     };
                 }
-                
-                const response = await fetch('/ai/response', {
+
+                const viaProxy = () => fetch('/ai/response', {
                     method: 'POST', 
                     headers: {
                         'Content-Type': 'application/json',
@@ -614,6 +667,42 @@ document.addEventListener('DOMContentLoaded', function() {
                     },
                     body: JSON.stringify(requestBody)
                 });
+
+                let response;
+                const directCache = window.__chatDirectCreds;
+                if (directCache && directCache.disabled) {
+                    response = await viaProxy();
+                } else {
+                    try {
+                        const creds = await getChatDirectCreds(false);
+                        const directMsg = buildDirectMessage(message, contextSummary, fullContext);
+                        const callDirect = (c) => fetch(c.url, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'text/event-stream',
+                                'Authorization': 'Bearer ' + c.token,
+                            },
+                            body: JSON.stringify({
+                                message: directMsg,
+                                stream: true,
+                                sessionId: currentSessionId || undefined,
+                                agent: { name: creds.agent || 'agrinav_agent' },
+                                token: c.token,
+                                source: 'web'
+                            })
+                        });
+                        response = await callDirect(creds);
+                        if (response.status === 401 || response.status === 403) {
+                            const refreshed = await getChatDirectCreds(true);
+                            response = await callDirect(refreshed);
+                        }
+                    } catch (directErr) {
+                        console.warn('[chatbot] Direct AI call failed, falling back to /ai/response:', directErr);
+                        if (window.__chatDirectCreds) window.__chatDirectCreds.disabled = true;
+                        response = await viaProxy();
+                    }
+                }
 
                 if (!response.ok) {
                     throw new Error(`HTTP error! status: ${response.status}`);
@@ -698,7 +787,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                         // Hanya timpa bubble dengan indikator "berpikir" SEBELUM ada teks jawaban.
                                         // Setelah token/partial_response tampil, event thinking lanjutan (mis. saat
                                         // proses pembuatan chart) TIDAK BOLEH menimpa jawaban yang sudah ditampilkan.
-                                        if (isThinking) {
+                                        if (isThinking && data && data.message) {
                                             messageContent.textContent = `🧠 ${data.message}`;
                                         }
                                         break;
