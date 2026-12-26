@@ -288,6 +288,7 @@ class AiResponseController extends Controller
                     // sekaligus. Membuat token pertama terasa lebih cepat muncul.
                     @ini_set('zlib.output_compression', '0');
 
+                    while (ob_get_level() > 0) { @ob_end_flush(); }
                     ob_implicit_flush(true);
 
                     // Kalau token gagal didapat, kirim error langsung
